@@ -20,7 +20,7 @@ cargo check
 cargo clippy
 ```
 
-There is no test suite in either the JS or the Rust code. You can only verify macOS Baby Lock by hand, using `docs/macos-keyboard-lock-qa.md`. That check needs a signed build with Accessibility permission granted, and you may have to re-toggle the permission after each rebuild. Requirements: Node 20+ and Rust 1.90+.
+The only tests are the key-filter unit tests in `macos_keyboard_lock.rs` and `logi_options.rs` (`cargo test`, macOS only; `-- --ignored` also runs the launchd test against a throwaway agent). You can only verify macOS Baby Lock by hand, using `docs/macos-keyboard-lock-qa.md`. That check needs a signed build with Accessibility permission granted, and you may have to re-toggle the permission after each rebuild. Requirements: Node 20+ and Rust 1.90+.
 
 ## Architecture
 
@@ -40,7 +40,9 @@ There is no test suite in either the JS or the Rust code. You can only verify ma
 
 - **Fail closed when locking.** `set_baby_lock(true)` arms macOS capture *before* it touches the window, and rolls the capture back if the window operations fail. Unlocking always tears down capture, even when the window operations error.
 - **Main-thread requirement.** Changes to AppKit `presentationOptions` must happen on the main thread. `run_lock_on_main` sends the work through `app.run_on_main_thread` and waits on an mpsc channel for the result. Kiosk options are re-applied whenever the window regains focus (`reassert_if_armed`).
-- **macOS has two layers:** (1) kiosk `presentationOptions`, which need no permission, and (2) an active `CGEventTap` running on its own thread with a CFRunLoop. The tap drops Cmd/Ctrl/Opt chords and function keys, and lets plain keys and bare Esc through. If you change `should_drop_key`, Esc without modifiers must still reach the webview, or the parent can no longer unlock. The tap callback re-enables the tap when macOS disables it after a timeout.
+- **macOS has two layers:** (1) kiosk `presentationOptions`, which need no permission, and (2) an active `CGEventTap` running on its own thread with a CFRunLoop. The tap is an allowlist: plain keys and bare Esc get through; chords (including Globe), lone modifiers, function keys, and media/special keys (`NX_SYSDEFINED`, keycodes 0x80 and up) are dropped. If you change `should_drop`, Esc without modifiers must still reach the webview, or the parent can no longer unlock, and Esc key-up must always pass, or a tap looks like a hold. The tap callback re-enables the tap when macOS disables it after a timeout.
+- **Logi Options+ is paused while locked** (`logi_options.rs`). It handles Logitech special keys over a private channel the tap can't see. A helper shell process stops its launchd agent and restarts it when our stdin pipe closes, so a crash also restores it.
+- **Blocked keys still smash.** The tap emits `blocked-key` to the webview. The callback must only hand work off; a slow callback makes macOS disable the tap.
 - **Accessibility errors.** When Accessibility is missing, the backend returns the string code `needs_accessibility`. The UI matches it with `isNeedsAccessibility()` and offers to open System Settings.
 - **Revoke path.** While locked, the UI polls `macos_keyboard_lock_status` every 3s. If Accessibility has been revoked, the UI unlocks (fails open) so the keyboard doesn't get stuck. The status check uses the cheap IOHID check, not a probe tap.
 - **Unlock** means holding Esc for 2s (`UNLOCK_HOLD_MS` in `+page.svelte`). While locked, the UI swallows other key events.

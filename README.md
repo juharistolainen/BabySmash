@@ -66,7 +66,11 @@ Baby Lock **does** block in-app / webview shortcuts (for example `Ctrl/Cmd+R`, `
 When Baby Lock arms on macOS it:
 
 1. Sets AppKit kiosk `presentationOptions` (hides Dock/menu bar; disables Cmd+Tab / Exposé, Force Quit panel, session-termination UI, Apple menu, Hide).
-2. Installs an **active** `CGEventTap` that drops Cmd/Ctrl/Opt chords and function keys before system handlers see them, while still passing plain smash keys and Esc for unlock.
+2. Installs an **active** `CGEventTap` that passes only plain smash keys and Esc (for unlock). Cmd/Ctrl/Opt/Globe chords, lone modifiers, function keys, and media/volume/brightness keys are dropped before system handlers see them.
+
+Blocked special keys still make shapes and sounds when macOS reports them.
+
+3. Pauses **Logi Options+** if it is running, because it handles Logitech special keys itself, out of the tap's reach. It restarts on unlock, or if BabySmash quits or crashes. Until then, Options+ customisations on Logitech mice are off too.
 
 **You must grant Accessibility** (System Settings → Privacy & Security → Accessibility) for the tap. Without it, Baby Lock fails closed and the UI offers **Open System Settings**. After rebuilding/re-signing, you may need to toggle the permission again.
 

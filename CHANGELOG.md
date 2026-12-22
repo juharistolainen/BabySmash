@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.2 — 2026-12-22
+
+Baby Lock fixes for macOS.
+
+- Only plain keys and Esc get through: media, volume, brightness, Globe, Caps Lock and other special keys are now blocked
+- Logi Options+ is paused while locked, so Logitech special keys can't trigger actions; it restarts on unlock
+- Blocked special keys make shapes and sounds when macOS reports them
+- A quick Esc tap combined with Cmd/Ctrl/Opt no longer counts as the 2-second unlock hold
+- Fixed the permission check that looked at Input Monitoring instead of Accessibility
+
 ## 1.0.1 — 2026-10-27
 
 Patch release since 1.0.0.

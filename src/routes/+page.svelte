@@ -16,6 +16,7 @@
     isNeedsAccessibility,
     isTauri,
     lockErrorMessage,
+    onBlockedKey,
     onOpenAboutMenu,
     onOpenPreferencesMenu,
     openAccessibilitySettings,
@@ -135,6 +136,7 @@
     for (const subscribe of [
       onOpenPreferencesMenu(openPreferences),
       onOpenAboutMenu(openAbout),
+      onBlockedKey(smashBlockedKey),
     ]) {
       void subscribe.then((unlisten) => {
         if (unmounted) unlisten();
@@ -210,6 +212,8 @@
 
     window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("keyup", onKeyUp, true);
+    // Losing focus also loses the Esc release, so end the hold.
+    window.addEventListener("blur", cancelUnlockHold);
     window.addEventListener("pointerdown", onPointer);
     window.addEventListener("contextmenu", onContext);
     document.addEventListener("visibilitychange", onVisibility);
@@ -217,6 +221,7 @@
     return () => {
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("keyup", onKeyUp, true);
+      window.removeEventListener("blur", cancelUnlockHold);
       window.removeEventListener("pointerdown", onPointer);
       window.removeEventListener("contextmenu", onContext);
       document.removeEventListener("visibilitychange", onVisibility);
@@ -254,6 +259,14 @@
     if (next.secureInput) {
       status = "Another app is blocking keyboard lock (Secure Input)";
     }
+  }
+
+  /** Special keys have no character, so derive a stable look and sound from the code. */
+  function smashBlockedKey(code: number) {
+    if (!babyLocked) return;
+    const key = `${String.fromCharCode(code + 1)} special`;
+    spawnBurst(burstFromKey(key, theme));
+    playSmash(keySeed(key), soundscape.voice);
   }
 
   function spawnBurst(burst: SmashBurst) {
