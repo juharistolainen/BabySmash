@@ -1,0 +1,29 @@
+# BabySmash web. From the repo root:  docker compose -f web/compose.yaml up -d --build
+# Then open http://127.0.0.1:8080. Put a TLS-terminating proxy in front to
+# expose it beyond localhost.
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: web/Dockerfile
+    image: ${BABYSMASH_IMAGE:-babysmash-web:local}
+    user: "101:101"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.5
+    pids_limit: 32
+    ports:
+      - "127.0.0.1:${BABYSMASH_PORT:-8080}:8080"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -89,11 +89,36 @@ OS-reserved shortcuts are **not** fully suppressed yet:
 | Windows  | `Alt+Tab`, `Ctrl+Alt+Del`, `Win` key, some `Alt+F4` paths |
 | Linux    | Desktop environment shortcuts (`Alt+Tab`, system overlays); Wayland especially limits global grabs |
 
+## Web version
+
+`web/` holds a browser version of the game: plain HTML, CSS and JavaScript with no runtime dependencies. It reuses the smash, theme, sound and preference modules from `src/lib`, can be installed as an app, and plays offline.
+
+```bash
+npm run web:dev             # build into dist-web/ and serve http://127.0.0.1:5180
+npm run web:dev -- --sw     # the same with the real service worker (offline and updates)
+npm run web:build           # build only
+npm run web:test            # unit tests
+```
+
+Container: a hardened, unprivileged nginx image that serves the static build on `127.0.0.1:8080`.
+
+```bash
+docker compose -f web/compose.yaml up -d --build
+web/test/container.sh --require-pwa     # build, run and check the image
+```
+
+**HTTPS:** keyboard lock and offline install only work over HTTPS, or on `localhost` / `127.0.0.1`. The container speaks plain HTTP, so put a TLS-terminating proxy in front of it to reach it from other devices.
+
+**Limits:** no web page can block everything. Baby Lock shows the level it really got (Strong, Partial or Play only) and what still gets through. Chrome and Edge on Windows, Linux and ChromeOS come closest; on a Mac, expect Cmd+Tab and Spotlight to get through (the desktop app blocks them); on Windows, Ctrl+Alt+Del always works; an iPhone, which has no fullscreen for web pages, gets Play only. Unlock by holding Esc for 2 seconds, or by holding the button in the top right corner.
+
+To check the lock on real devices, follow [docs/web-lock-qa.md](docs/web-lock-qa.md).
+
 ## Project layout
 
 - `src/` — SvelteKit UI (smash canvas, audio, lock controls)
 - `src-tauri/` — Tauri/Rust shell (`set_baby_lock`, `set_fullscreen`, `macos_keyboard_lock`, prevent-default plugin)
-- `docs/` — macOS keyboard-lock research and implementation plan
+- `web/` — browser version: page sources, build and dev server scripts, service worker, container files, tests
+- `docs/` — macOS keyboard-lock research and implementation plan, and the QA checklists
 
 ## License
 

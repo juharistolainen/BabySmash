@@ -18,9 +18,17 @@ npm run check         # svelte-kit sync + svelte-check (the only frontend type/l
 # Rust side (run from src-tauri/)
 cargo check
 cargo clippy
+
+# Web version (web/)
+npm run web:build     # dist-web/: static site, no bundler
+npm run web:dev       # build + serve http://127.0.0.1:5180 (PORT=...); service worker stubbed out
+npm run web:dev -- --sw   # same with the real service worker (offline and update testing)
+npm run web:test      # node --test web/test/*.test.mjs
+web/test/container.sh --require-pwa   # build and check the container (needs Docker)
+web/test/container-adversarial.sh     # edge-case container checks (needs Docker)
 ```
 
-The only tests are the key-filter unit tests in `macos_keyboard_lock.rs` and `logi_options.rs` (`cargo test`, macOS only; `-- --ignored` also runs the launchd test against a throwaway agent). You can only verify macOS Baby Lock by hand, using `docs/macos-keyboard-lock-qa.md`. That check needs a signed build with Accessibility permission granted, and you may have to re-toggle the permission after each rebuild. Requirements: Node 20+ and Rust 1.90+.
+The desktop app's only tests are the key-filter unit tests in `macos_keyboard_lock.rs` and `logi_options.rs` (`cargo test`, macOS only; `-- --ignored` also runs the launchd test against a throwaway agent). The web version has its own tests (`npm run web:test`, plus the container scripts); its real-device check is `docs/web-lock-qa.md`. You can only verify macOS Baby Lock by hand, using `docs/macos-keyboard-lock-qa.md`. That check needs a signed build with Accessibility permission granted, and you may have to re-toggle the permission after each rebuild. Requirements: Node 20+ and Rust 1.90+.
 
 ## Architecture
 
@@ -49,6 +57,19 @@ The only tests are the key-filter unit tests in `macos_keyboard_lock.rs` and `lo
 - **Lock intent survives remounts.** It is stored in `sessionStorage`, because fullscreen changes can remount the webview. Window locking sets always-on-top *before* fullscreen (this order matters on Linux) and never toggles decorations, because toggling them remounts the webview.
 - **No native fullscreen on macOS while locked.** AppKit aborts the `toggleFullScreen:` Spaces transition when kiosk options (`DisableProcessSwitching`, `HideDock`) are set, so the window bounces back. Instead, `arm()` makes the `NSWindow` borderless and sizes it to the screen, and `disarm()` restores the saved frame and style mask. It restores the first responder after `setStyleMask`, because otherwise key events stop reaching the webview.
 - Windows and Linux get only fullscreen, always-on-top, and webview-shortcut blocking. OS-reserved shortcuts still work there.
+
+**Web version (`web/`)**: the same game as plain HTML, CSS and JS for browsers, with no Svelte, bundler or runtime npm dependencies. `web/build.mjs` writes `dist-web/`: `index.html`, `manifest.webmanifest`, `icons/` and `sw.js` at stable URLs, and everything else in one hashed `assets/<hash>/` folder. `app.js` is the plain-DOM port of `+page.svelte`; `lock.js` is the web Baby Lock (every lock and fullscreen API call, and `describeLock` for the wording); `platform.js` detects OS and browser; `pwa.js` and `sw.js` handle install and offline play. `web/Dockerfile` and `web/compose.yaml` serve it from an unprivileged, read-only nginx on `127.0.0.1:8080` (`web/nginx.conf` sets a strict CSP, so no inline scripts or style attributes).
+- **Shared `src/lib`.** `smash`, `themes`, `soundscapes`, `audio` and `preferences` are type-stripped by `tsc` (`web/tsconfig.json`) and loaded by the browser as native modules. Keep them free of Svelte and SvelteKit imports, and give relative value imports a `.js` extension (`./themes.js`), because browsers don't resolve bare paths. Adding a shared module means adding it to `web/tsconfig.json`.
+
+### Web Baby Lock rules
+
+- **Feature detection picks the API; `platform.js` only picks wording and tips.** `lock.js` tries `navigator.keyboard.lock()` plus fullscreen, then `requestFullscreen({ keyboardLock: "browser" })`, then plain fullscreen, then play only.
+- **Never claim more than the browser granted.** The level (Strong, Partial, Play only) comes from `status()`: Strong needs fullscreen on, keyboard lock granted, and `capturesSystemKeys` (Chromium on Windows, Linux or ChromeOS, not a phone or tablet).
+- **Never trap the parent.** `unlock()` is synchronous, runs once per lock and awaits no browser API. Ways out: Esc held for 2s (Cmd cancels it on Apple systems, see `metaSpoilsEscHold`), the browser's own long-Esc exit, the corner button held for 2s, or the corner button followed by the Unlock button (for screen reader and switch users).
+- **Self-healing with a quiet time.** A lost fullscreen is asked for again on the next key or tap, but only after `REENGAGE_QUIET_MS` (4s), so the parent's Esc can reach the page. Esc itself never asks for fullscreen.
+- **Pointer lock only when Esc still reaches the page** (keyboard lock granted, fullscreen on, a key and a mouse seen), and it is released after 20s without a key so the corner button comes back.
+- **Lock intent survives reloads** in `sessionStorage`; the page comes back locked and asks for fullscreen on the first gesture.
+- **Updates never swap mid-play.** `sw.js` has no `skipWaiting()` or `clients.claim()`; a new build applies on the next launch.
 
 ### macOS distribution constraint
 

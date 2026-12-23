@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "BabySmash",
+  "short_name": "BabySmash",
+  "description": "Keyboard smash play for babies: press keys or tap the screen for shapes and sounds.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#e8f7ff",
+  "theme_color": "#e8f7ff",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

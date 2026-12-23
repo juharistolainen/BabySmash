@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>BabySmash</title>
+    <link rel="icon" href="__ASSETS__/favicon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#e8f7ff" />
+    <!-- Blocking on purpose: applies the saved theme before first paint. -->
+    <script src="__ASSETS__/prepaint.js"></script>
+    <link rel="stylesheet" href="__ASSETS__/fonts/fonts.css" />
+    <link rel="stylesheet" href="__ASSETS__/app.css" />
+    <link rel="stylesheet" href="__ASSETS__/style.css" />
+    <script type="module" src="__ASSETS__/app.js"></script>
+  </head>
+  <body>
+    <div class="stage" id="stage">
+      <header class="brand" id="brand">
+        <h1>BabySmash</h1>
+        <p id="status">Press any key — or poke the screen!</p>
+      </header>
+
+      <div class="playfield" id="playfield" aria-label="Smash playfield"></div>
+
+      <div class="unlock-bar" id="unlock-bar" aria-hidden="true" hidden>
+        <div class="unlock-fill"></div>
+        <span class="unlock-icon" id="unlock-icon">🔓</span>
+        <span>Unlocking…</span>
+      </div>
+
+      <div class="lock-info" id="lock-info">
+        <!-- Live region: how to unlock. Always in the page, and empty while unlocked, so a
+             screen reader announces it when it fills in. Keep it free of whitespace. -->
+        <p class="lock-how" id="lock-how" role="status"></p>
+        <!-- Shown while locked: the level the browser actually granted, and what still gets through. -->
+        <div id="lock-facts" hidden>
+          <p><span class="lock-level" id="lock-level"></span></p>
+          <p id="lock-detail"></p>
+          <p id="lock-tip"></p>
+        </div>
+      </div>
+
+      <!-- Unlock without a keyboard: hold for 2 seconds. Or press it once and then press the
+           Unlock button below, for anyone who cannot press and hold. -->
+      <button
+        type="button"
+        class="unlock-corner"
+        id="unlock-corner"
+        data-controls
+        tabindex="-1"
+        aria-label="Unlock: hold for 2 seconds, or press once and then press the Unlock button that appears"
+        hidden
+      >
+        🔓
+      </button>
+      <button
+        type="button"
+        class="unlock-confirm"
+        id="unlock-confirm"
+        data-controls
+        tabindex="-1"
+        aria-label="Unlock: confirm"
+        hidden
+      >
+        Unlock
+      </button>
+
+      <aside class="controls" id="controls" data-controls aria-label="Controls">
+        <div class="panel-head">
+          <span>Grown-up controls</span>
+          <button
+            type="button"
+            class="minimize"
+            id="minimize"
+            aria-label="Minimise controls"
+            title="Minimise"
+          >
+            –
+          </button>
+        </div>
+        <button type="button" class="primary" id="lock-button">Baby Lock</button>
+        <button type="button" id="fullscreen-button">Fullscreen</button>
+        <div class="row">
+          <button type="button" id="prefs-button">Preferences…</button>
+          <button type="button" id="about-button">About</button>
+        </div>
+        <!-- Shown only where the browser offers installing (and never while locked). -->
+        <button type="button" id="install-button" hidden>Install app</button>
+        <p class="hint" id="install-hint" hidden></p>
+        <p class="hint">
+          Baby Lock goes fullscreen and captures every key this browser lets a page catch.
+        </p>
+        <p class="hint" id="lock-expect">
+          <strong id="lock-expect-level"></strong>
+          <span id="lock-expect-detail"></span>
+        </p>
+        <p class="error" id="error" hidden></p>
+      </aside>
+
+      <button
+        type="button"
+        class="reopen hidden"
+        id="reopen"
+        data-controls
+        aria-label="Show controls"
+        title="Show controls"
+        inert
+      >
+        ⚙️
+      </button>
+    </div>
+
+    <!-- data-controls: the page's pointer handler won't spawn bursts for clicks in here. -->
+    <dialog class="modal" id="prefs-dialog" data-controls aria-labelledby="prefs-title">
+      <div class="body">
+        <header>
+          <h2 id="prefs-title">Preferences</h2>
+          <button type="button" class="close" aria-label="Close" data-close>✕</button>
+        </header>
+
+        <section>
+          <h3 id="mode-label">Appearance</h3>
+          <div class="segmented" id="mode-group" role="radiogroup" aria-labelledby="mode-label">
+            <button type="button" role="radio" data-mode-option="system">
+              <span aria-hidden="true">🖥️</span> System
+            </button>
+            <button type="button" role="radio" data-mode-option="light">
+              <span aria-hidden="true">☀️</span> Light
+            </button>
+            <button type="button" role="radio" data-mode-option="dark">
+              <span aria-hidden="true">🌙</span> Dark
+            </button>
+          </div>
+        </section>
+
+        <section>
+          <h3 id="theme-label">Theme</h3>
+          <div class="themes" id="theme-group" role="radiogroup" aria-labelledby="theme-label"></div>
+        </section>
+
+        <section>
+          <h3 id="ambience-label">Sound</h3>
+          <div
+            class="segmented two"
+            id="ambience-group"
+            role="radiogroup"
+            aria-labelledby="ambience-label"
+          >
+            <button type="button" role="radio" data-ambience-option="off">
+              <span aria-hidden="true">🔕</span> Smash sounds only
+            </button>
+            <button type="button" role="radio" data-ambience-option="on">
+              <span aria-hidden="true">🎶</span> Background ambience
+            </button>
+          </div>
+          <label class="volume">
+            <span aria-hidden="true">🔈</span>
+            <span class="visually-hidden">Volume</span>
+            <input type="range" id="volume" min="0" max="100" step="5" />
+            <span aria-hidden="true">🔊</span>
+          </label>
+        </section>
+
+        <footer>
+          <button type="button" class="done" data-close>Done</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <dialog class="modal about" id="about-dialog" data-controls aria-labelledby="about-title">
+      <div class="body">
+        <header>
+          <h2 id="about-title">About</h2>
+          <button type="button" class="close" aria-label="Close" data-close>✕</button>
+        </header>
+
+        <div class="hero">
+          <img src="__ASSETS__/favicon.png" alt="" width="72" height="72" />
+          <div>
+            <p class="name">BabySmash</p>
+            <p class="version">Version __VERSION__ (web)</p>
+            <p class="tagline">Keyboard smash play for babies</p>
+          </div>
+        </div>
+
+        <p class="note">
+          A browser can't block every shortcut. For the strongest Baby Lock, use the
+          <a href="https://github.com/juharistolainen/BabySmash" target="_blank" rel="noopener noreferrer"
+            >BabySmash desktop app</a
+          >.
+        </p>
+
+        <footer>
+          <button type="button" class="done" data-close>Done</button>
+        </footer>
+      </div>
+    </dialog>
+  </body>
+</html>
