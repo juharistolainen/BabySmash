@@ -21,14 +21,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Apple Silicon only. Runs on the maintainer's own Mac: start its
+          # runner (./run.sh) before releasing, or this job stays queued.
           - label: macOS aarch64
-            platform: macos-latest
+            platform: [self-hosted, macOS, ARM64, babysmash-mac]
             args: --target aarch64-apple-darwin --bundles app,dmg
             rust_targets: aarch64-apple-darwin
-          - label: macOS x86_64
-            platform: macos-latest
-            args: --target x86_64-apple-darwin --bundles app,dmg
-            rust_targets: x86_64-apple-darwin
           - label: Linux
             platform: ubuntu-22.04
             args: --bundles deb,appimage
@@ -107,7 +105,7 @@ jobs:
             BabySmash **v__VERSION__** — keyboard smash play for babies (Tauri + SvelteKit).
 
             ### Downloads
-            - **macOS**: `.dmg` / `.app` (Apple Silicon and Intel builds)
+            - **macOS**: `.dmg` / `.app` (Apple Silicon only)
             - **Windows**: `.msi` / NSIS `.exe`
             - **Linux**: `.deb` / `.AppImage`
 
