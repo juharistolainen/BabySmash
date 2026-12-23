@@ -1,3 +1,5 @@
+#[cfg(target_os = "macos")]
+mod logi_options;
 mod macos_keyboard_lock;
 
 #[cfg(target_os = "macos")]
@@ -280,6 +282,11 @@ pub fn run() {
         .plugin(prevent)
         .manage(Mutex::new(KeyboardLockState::new()) as SharedLockState)
         .menu(build_menu)
+        .setup(|_app| {
+            #[cfg(target_os = "macos")]
+            macos_keyboard_lock::init(_app.handle().clone());
+            Ok(())
+        })
         .on_menu_event(|app, event| {
             // The webview ignores these while Baby Lock is on.
             let ui_event = match event.id().as_ref() {

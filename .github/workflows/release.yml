@@ -21,14 +21,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Apple Silicon only. Runs on the maintainer's own Mac: start its
+          # runner (./run.sh) before releasing, or this job stays queued.
           - label: macOS aarch64
-            platform: macos-latest
+            platform: [self-hosted, macOS, ARM64, babysmash-mac]
             args: --target aarch64-apple-darwin --bundles app,dmg
             rust_targets: aarch64-apple-darwin
-          - label: macOS x86_64
-            platform: macos-latest
-            args: --target x86_64-apple-darwin --bundles app,dmg
-            rust_targets: x86_64-apple-darwin
           - label: Linux
             platform: ubuntu-22.04
             args: --bundles deb,appimage
@@ -40,12 +38,12 @@ jobs:
 
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag || github.ref }}
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -97,6 +95,9 @@ jobs:
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Ad-hoc signature (no Apple account). Without it the bundle is left
+          # unsealed and macOS calls the downloaded app damaged. Only read on macOS.
+          APPLE_SIGNING_IDENTITY: "-"
         with:
           tagName: ${{ steps.release.outputs.tag_name }}
           releaseName: ${{ steps.release.outputs.release_name }}
@@ -104,9 +105,11 @@ jobs:
             BabySmash **v__VERSION__** — keyboard smash play for babies (Tauri + SvelteKit).
 
             ### Downloads
-            - **macOS**: `.dmg` / `.app` (Apple Silicon and Intel builds)
+            - **macOS**: `.dmg` / `.app` (Apple Silicon only)
             - **Windows**: `.msi` / NSIS `.exe`
             - **Linux**: `.deb` / `.AppImage`
+
+            The macOS builds are not notarized. If macOS blocks the first launch, go to **System Settings > Privacy & Security** and choose **Open Anyway**.
 
             On macOS, grant **Accessibility** to BabySmash before enabling Baby Lock for full shortcut capture. Hold **Esc** for 2 seconds to unlock.
           releaseDraft: false
@@ -114,3 +117,7 @@ jobs:
           uploadWorkflowArtifacts: true
           projectPath: .
           args: ${{ matrix.args }}
+
+      - name: Verify macOS signature
+        if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict --verbose=2 "src-tauri/target/${{ matrix.rust_targets }}/release/bundle/macos/BabySmash.app"

@@ -1,0 +1,39 @@
+# Allowlist: ignore everything, then re-include only what web/Dockerfile needs.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!src/lib
+!src/app.css
+!static/favicon.png
+# web/ stays included as a whole so new page sources (sw.js, manifest, icons,
+# platform.js, ...) are never dropped silently. The excludes below keep
+# secrets and container-only files out of the build context.
+!web
+
+# Dotfiles anywhere (.env, .git, .npmrc, editor state, ...).
+**/.*
+# Key and certificate material.
+**/*.pem
+**/*.key
+**/*.crt
+**/*.cer
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/id_*
+**/*.ppk
+**/*.gpg
+**/*.env
+**/credentials*
+**/*.dockerignore
+# Container and test files the build stage does not use. web/nginx.conf is
+# re-included above because the runtime stage copies it.
+web/Dockerfile
+web/compose*.yaml
+web/compose*.yml
+web/*.conf
+!web/nginx.conf
+web/test
+**/node_modules

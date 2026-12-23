@@ -1,0 +1,26 @@
+{
+  // Strips types from the shared src/lib modules so the web build loads them as native
+  // ES modules. web/build.mjs passes --outDir; nothing is bundled or downlevelled much.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "noEmitOnError": true,
+    "declaration": false,
+    "sourceMap": false,
+    "removeComments": false,
+    "rootDir": "../src/lib",
+    "types": []
+  },
+  "files": [
+    "../src/lib/smash.ts",
+    "../src/lib/themes.ts",
+    "../src/lib/soundscapes.ts",
+    "../src/lib/audio.ts",
+    "../src/lib/preferences.ts"
+  ]
+}

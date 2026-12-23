@@ -13,8 +13,8 @@ jobs:
     name: Frontend checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -24,7 +24,9 @@ jobs:
 
   rust:
     name: Rust checks (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    # macOS runs on the maintainer's own Mac, which must be online. Pull requests
+    # and Dependabot pushes stay on GitHub's machines: this repo is public.
+    runs-on: ${{ (matrix.os == 'macos-latest' && github.event_name != 'pull_request' && github.actor != 'dependabot[bot]') && fromJSON('["self-hosted","macOS","ARM64","babysmash-mac"]') || matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -34,7 +36,7 @@ jobs:
         working-directory: src-tauri
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Tauri Linux dependencies
         if: runner.os == 'Linux'
         run: |
@@ -63,8 +65,8 @@ jobs:
     name: Tauri Linux build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -87,3 +89,51 @@ jobs:
             wget
       - run: npm ci
       - run: npm run tauri:build -- --bundles deb
+
+  # Web version (web/). Third-party actions and images are pinned to a full
+  # commit SHA or digest; .github/dependabot.yml keeps the actions current.
+  web:
+    name: Web build and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # Same major as the build stage in web/Dockerfile.
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run web:build
+      - run: npm run web:test
+
+  web-container:
+    name: Web container checks and image scan
+    runs-on: ubuntu-latest
+    env:
+      # Trivy 0.77.0 (multi-arch index digest). Not covered by Dependabot:
+      # bump the tag and digest together by hand.
+      TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Both scripts build their own image, run it under web/compose.yaml's
+      # limits on a free localhost port, and clean up after themselves.
+      - name: Container checks
+        run: bash web/test/container.sh --require-pwa
+      - name: Adversarial container checks
+        run: bash web/test/container-adversarial.sh
+      - name: Build the image to scan
+        run: |
+          mkdir -p "$RUNNER_TEMP/scan"
+          docker build -f web/Dockerfile -t babysmash-web:scan .
+          docker save babysmash-web:scan -o "$RUNNER_TEMP/scan/image.tar"
+      # Scans the saved image, so the scanner needs no Docker socket. Nothing is
+      # pushed or published.
+      - name: Scan the image (fails on fixable high or critical CVEs)
+        run: |
+          docker run --rm -v "$RUNNER_TEMP/scan:/scan:ro" "$TRIVY_IMAGE" \
+            image --input /scan/image.tar --scanners vuln \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress

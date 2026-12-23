@@ -115,6 +115,12 @@ export async function onOpenAboutMenu(handler: () => void): Promise<() => void> 
   return listen("open-about", handler);
 }
 
+/** Keys macOS Baby Lock blocked before the webview could see them. Returns an unsubscribe function. */
+export async function onBlockedKey(handler: (code: number) => void): Promise<() => void> {
+  if (!isTauri()) return () => undefined;
+  return listen<number>("blocked-key", (event) => handler(event.payload));
+}
+
 /** File > Preferences… in the native menu. Returns an unsubscribe function. */
 export async function onOpenPreferencesMenu(handler: () => void): Promise<() => void> {
   if (!isTauri()) return () => undefined;

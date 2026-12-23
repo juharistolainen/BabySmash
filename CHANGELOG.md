@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.2 — 2026-12-22
+
+Baby Lock fixes for macOS, and BabySmash in the browser.
+
+- Only plain keys and Esc get through: media, volume, brightness, Globe, Caps Lock and other special keys are now blocked
+- Logi Options+ is paused while locked, so Logitech special keys can't trigger actions; it restarts on unlock
+- Blocked special keys make shapes and sounds when macOS reports them
+- A quick Esc tap combined with Cmd/Ctrl/Opt no longer counts as the 2-second unlock hold
+- Fixed the permission check that looked at Input Monitoring instead of Accessibility
+- Web version in `web/`: plain HTML, CSS and JS that reuses the smash, theme, sound and preference code, with self-hosted fonts and a strict CSP
+- Web Baby Lock: uses the strongest lock the browser offers (keyboard lock, fullscreen, or play only), shows the level it really got, and unlocks with a 2-second Esc hold or by holding the corner button
+- Installable as an app and playable offline; new versions apply on the next launch, never mid-play
+- Hardened nginx container for the web build (unprivileged, read-only, localhost only)
+- CI builds and tests the web version, checks the container and scans its image for fixable high and critical CVEs; Dependabot keeps base images and actions up to date
+- Real-device checklist for the web lock: `docs/web-lock-qa.md`
+
 ## 1.0.1 — 2026-10-27
 
 Patch release since 1.0.0.

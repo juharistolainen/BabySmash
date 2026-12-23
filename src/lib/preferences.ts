@@ -1,4 +1,4 @@
-import { isThemeId, type ThemeId } from "./themes";
+import { isThemeId, type ThemeId } from "./themes.js";
 
 export type ColorMode = "system" | "light" | "dark";
 export type ResolvedMode = "light" | "dark";

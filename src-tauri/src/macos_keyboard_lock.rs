@@ -35,6 +35,12 @@ impl KeyboardLockState {
 
 pub type SharedLockState = Mutex<KeyboardLockState>;
 
+/// Lets the event tap report blocked keys to the webview. Call once at startup.
+#[cfg(target_os = "macos")]
+pub fn init(app: tauri::AppHandle) {
+    let _ = platform::APP.set(app);
+}
+
 pub fn status(state: &SharedLockState) -> LockStatus {
     let guard = state.lock().unwrap_or_else(|e| e.into_inner());
     #[cfg(target_os = "macos")]
@@ -132,16 +138,25 @@ mod platform {
     use std::ffi::c_void;
     use std::ptr;
     use std::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
-    use std::sync::{Arc, Mutex};
+    use std::sync::{Arc, Mutex, OnceLock};
     use std::thread::{self, JoinHandle};
     use std::time::Duration;
 
     use objc2::rc::Retained;
     use objc2::MainThreadMarker;
     use objc2_app_kit::{
-        NSApplication, NSApplicationPresentationOptions, NSWindow, NSWindowStyleMask,
+        NSApplication, NSApplicationPresentationOptions, NSEvent, NSWindow, NSWindowStyleMask,
     };
+    use objc2_core_graphics::CGEvent;
     use objc2_foundation::NSRect;
+    use tauri::{AppHandle, Emitter};
+
+    use crate::logi_options;
+
+    /// Payload: a number identifying the key, so each one gets its own burst.
+    const BLOCKED_KEY_EVENT: &str = "blocked-key";
+
+    pub static APP: OnceLock<AppHandle> = OnceLock::new();
 
     // --- CoreGraphics FFI (active filter tap; return NULL to swallow) ---
 
@@ -168,16 +183,42 @@ mod platform {
     const K_CG_EVENT_KEY_DOWN: u32 = 10;
     const K_CG_EVENT_KEY_UP: u32 = 11;
     const K_CG_EVENT_FLAGS_CHANGED: u32 = 12;
+    /// `NX_SYSDEFINED`: media, volume, brightness and similar special keys.
+    const K_CG_EVENT_SYSTEM_DEFINED: u32 = 14;
     const K_CG_EVENT_TAP_DISABLED_BY_TIMEOUT: u32 = 0xFFFF_FFFE;
     const K_CG_EVENT_TAP_DISABLED_BY_USER_INPUT: u32 = 0xFFFF_FFFF;
 
+    const K_CG_KEYBOARD_EVENT_AUTOREPEAT: u32 = 8;
     const K_CG_KEYBOARD_EVENT_KEYCODE: u32 = 9;
 
+    /// `NX_SUBTYPE_AUX_CONTROL_BUTTONS`: the media keys within `NX_SYSDEFINED`.
+    const AUX_CONTROL_BUTTONS: i16 = 8;
+
+    const K_CG_EVENT_FLAG_MASK_SHIFT: u64 = 0x02_0000;
+    const K_CG_EVENT_FLAG_MASK_FN: u64 = 0x80_0000;
     const K_CG_EVENT_FLAG_MASK_COMMAND: u64 = 0x100_000;
     const K_CG_EVENT_FLAG_MASK_ALTERNATE: u64 = 0x08_0000;
     const K_CG_EVENT_FLAG_MASK_CONTROL: u64 = 0x04_0000;
 
+    const CHORD_MASK: u64 = K_CG_EVENT_FLAG_MASK_COMMAND
+        | K_CG_EVENT_FLAG_MASK_CONTROL
+        | K_CG_EVENT_FLAG_MASK_ALTERNATE;
+
     const K_VK_ESCAPE: i64 = 0x35;
+    const K_VK_CAPS_LOCK: i64 = 0x39;
+    const K_VK_FUNCTION: i64 = 0x3F;
+
+    /// Ordinary keys sit below this. Above it are Apple's special keys, such as
+    /// Mission Control, Launchpad, Spotlight, Dictation, Focus and Globe.
+    const FIRST_SPECIAL_KEYCODE: i64 = 0x80;
+
+    const VOLUME_KEYCODES: &[i64] = &[0x48, 0x49, 0x4A];
+
+    /// Help/Home/PgUp/FwdDel/End/PgDn and arrows: macOS sets the Fn flag on
+    /// these even when Fn isn't held.
+    const NAVIGATION_KEYCODES: &[i64] = &[
+        0x72, 0x73, 0x74, 0x75, 0x77, 0x79, 0x7B, 0x7C, 0x7D, 0x7E,
+    ];
 
     /// ANSI function-key keycodes (F1–F20) — drop so Mission Control / Dictation F-keys don't fire.
     const FUNCTION_KEYCODES: &[i64] = &[
@@ -210,6 +251,7 @@ mod platform {
         fn CFRunLoopRemoveSource(rl: CFRunLoopRef, source: CFRunLoopSourceRef, mode: *const c_void);
         fn CFRunLoopRun();
         fn CFRunLoopStop(rl: CFRunLoopRef);
+        fn CFRetain(cf: *mut c_void) -> *mut c_void;
         fn CFRelease(cf: *mut c_void);
     }
 
@@ -230,7 +272,8 @@ mod platform {
     }
 
     /// PostEvent — appears under System Settings → Accessibility.
-    const K_IOHID_REQUEST_TYPE_POST_EVENT: u32 = 1;
+    /// (1 is ListenEvent, i.e. Input Monitoring: a different permission.)
+    const K_IOHID_REQUEST_TYPE_POST_EVENT: u32 = 0;
     const K_IOHID_ACCESS_TYPE_GRANTED: u32 = 0;
 
     static ACTIVE_TAP_PORT: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
@@ -264,12 +307,15 @@ mod platform {
         saved_presentation: SavedPresentation,
         saved_window: Option<SavedWindow>,
         tap: TapThread,
+        /// Dropping this resumes Logi Options+.
+        _logi: Option<logi_options::Paused>,
     }
 
     fn keyboard_mask() -> u64 {
         (1u64 << K_CG_EVENT_KEY_DOWN)
             | (1u64 << K_CG_EVENT_KEY_UP)
             | (1u64 << K_CG_EVENT_FLAGS_CHANGED)
+            | (1u64 << K_CG_EVENT_SYSTEM_DEFINED)
     }
 
     /// Lightweight TCC read for status polling (Accessibility / PostEvent pane).
@@ -391,27 +437,79 @@ mod platform {
         saved.window.setMovable(saved.movable);
     }
 
-    fn should_drop_key(event: CGEventRef) -> bool {
-        unsafe {
-            let flags = CGEventGetFlags(event);
-            let keycode = CGEventGetIntegerValueField(event, K_CG_KEYBOARD_EVENT_KEYCODE);
-            let chord = (flags
-                & (K_CG_EVENT_FLAG_MASK_COMMAND
-                    | K_CG_EVENT_FLAG_MASK_CONTROL
-                    | K_CG_EVENT_FLAG_MASK_ALTERNATE))
-                != 0;
+    /// Allowlist: only plain smash keys and Esc reach the webview.
+    fn should_drop(event_type: u32, keycode: i64, flags: u64) -> bool {
+        let chord = flags & CHORD_MASK != 0;
+        match event_type {
+            K_CG_EVENT_KEY_DOWN | K_CG_EVENT_KEY_UP => {
+                if keycode == K_VK_ESCAPE {
+                    // Always deliver the release, or a tapped Esc followed by a
+                    // modifier looks like the parent's unlock hold.
+                    return event_type == K_CG_EVENT_KEY_DOWN && chord;
+                }
+                let fn_chord = flags & K_CG_EVENT_FLAG_MASK_FN != 0
+                    && !NAVIGATION_KEYCODES.contains(&keycode);
+                chord
+                    || fn_chord
+                    || keycode >= FIRST_SPECIAL_KEYCODE
+                    || FUNCTION_KEYCODES.contains(&keycode)
+                    || VOLUME_KEYCODES.contains(&keycode)
+            }
+            K_CG_EVENT_FLAGS_CHANGED => {
+                // Pass only "all modifiers released", so one held while locking
+                // can't get stuck. Caps Lock and Globe trigger system actions.
+                let held = flags
+                    & (CHORD_MASK | K_CG_EVENT_FLAG_MASK_SHIFT | K_CG_EVENT_FLAG_MASK_FN)
+                    != 0;
+                held || keycode == K_VK_CAPS_LOCK || keycode == K_VK_FUNCTION
+            }
+            K_CG_EVENT_SYSTEM_DEFINED => true,
+            _ => false,
+        }
+    }
 
-            // Esc with no Cmd/Ctrl/Opt — pass for parent unlock hold in the webview.
-            if keycode == K_VK_ESCAPE && !chord {
-                return false;
+    /// `data1` of an aux-control event: key in the high word, then state
+    /// (0x0A = down), with bit 0 set for repeats. Returns the key on first press.
+    fn aux_key_pressed(data1: isize) -> Option<i64> {
+        let down = (data1 >> 8) & 0xFF == 0x0A;
+        let repeat = data1 & 1 != 0;
+        (down && !repeat).then_some(((data1 >> 16) & 0xFFFF) as i64)
+    }
+
+    /// Tell the webview about a blocked key press so it can still smash.
+    /// Runs in the tap callback, so it must only hand work off.
+    unsafe fn report_blocked(event_type: u32, keycode: i64, event: CGEventRef) {
+        let Some(app) = APP.get() else { return };
+        if event_type == K_CG_EVENT_KEY_DOWN {
+            let repeat = CGEventGetIntegerValueField(event, K_CG_KEYBOARD_EVENT_AUTOREPEAT) != 0;
+            if !repeat && keycode != K_VK_ESCAPE {
+                let app2 = app.clone();
+                let _ = app.run_on_main_thread(move || {
+                    let _ = app2.emit_to("main", BLOCKED_KEY_EVENT, keycode);
+                });
             }
-            if chord {
-                return true;
+        } else if event_type == K_CG_EVENT_SYSTEM_DEFINED {
+            // Only NSEvent can decode these, and it wants the main thread.
+            let retained = CFRetain(event) as usize;
+            let app2 = app.clone();
+            let queued = app.run_on_main_thread(move || {
+                // Safety: retained above, released once below.
+                let ns_event = unsafe {
+                    let ns_event = NSEvent::eventWithCGEvent(&*(retained as *const CGEvent));
+                    CFRelease(retained as *mut c_void);
+                    ns_event
+                };
+                let key = ns_event
+                    .filter(|e| e.subtype().0 == AUX_CONTROL_BUTTONS)
+                    .and_then(|e| aux_key_pressed(e.data1()));
+                if let Some(key) = key {
+                    // Offset past the keycodes so the two can't collide.
+                    let _ = app2.emit_to("main", BLOCKED_KEY_EVENT, 0x100 + key);
+                }
+            });
+            if queued.is_err() {
+                CFRelease(event);
             }
-            if FUNCTION_KEYCODES.contains(&keycode) {
-                return true;
-            }
-            false
         }
     }
 
@@ -431,11 +529,9 @@ mod platform {
             return ptr::null_mut();
         }
 
-        if (event_type == K_CG_EVENT_KEY_DOWN
-            || event_type == K_CG_EVENT_KEY_UP
-            || event_type == K_CG_EVENT_FLAGS_CHANGED)
-            && should_drop_key(event)
-        {
+        let keycode = CGEventGetIntegerValueField(event, K_CG_KEYBOARD_EVENT_KEYCODE);
+        if should_drop(event_type, keycode, CGEventGetFlags(event)) {
+            report_blocked(event_type, keycode, event);
             return ptr::null_mut();
         }
 
@@ -582,6 +678,10 @@ mod platform {
             saved_presentation: saved,
             saved_window,
             tap,
+            // Best effort: the rest of the lock still works without it.
+            _logi: logi_options::pause()
+                .map_err(|e| eprintln!("could not pause Logi Options+: {e}"))
+                .ok(),
         })
     }
 
@@ -593,6 +693,59 @@ mod platform {
         if let Some(mtm) = MainThreadMarker::new() {
             NSApplication::sharedApplication(mtm)
                 .setPresentationOptions(session.saved_presentation.0);
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        const DOWN: u32 = K_CG_EVENT_KEY_DOWN;
+        const UP: u32 = K_CG_EVENT_KEY_UP;
+        const FLAGS: u32 = K_CG_EVENT_FLAGS_CHANGED;
+        const CMD: u64 = K_CG_EVENT_FLAG_MASK_COMMAND;
+        const FN: u64 = K_CG_EVENT_FLAG_MASK_FN;
+        const SHIFT: u64 = K_CG_EVENT_FLAG_MASK_SHIFT;
+
+        #[test]
+        fn passes_smash_keys_and_unlock() {
+            for (kind, key, flags) in [
+                (DOWN, 0x00, 0),           // A
+                (DOWN, 0x00, SHIFT),       // Shift+A
+                (DOWN, 0x7B, FN),          // Left arrow
+                (DOWN, K_VK_ESCAPE, 0),
+                (UP, K_VK_ESCAPE, 0),
+                (UP, K_VK_ESCAPE, CMD),    // must cancel the unlock hold
+                (FLAGS, 0x37, 0),          // Cmd released
+            ] {
+                assert!(!should_drop(kind, key, flags), "{kind} {key:#x} {flags:#x}");
+            }
+        }
+
+        #[test]
+        fn decodes_media_keys() {
+            assert_eq!(aux_key_pressed(0x0010_0A00), Some(16)); // play/pause down
+            assert_eq!(aux_key_pressed(0x0010_0A01), None); // repeat
+            assert_eq!(aux_key_pressed(0x0010_0B00), None); // up
+        }
+
+        #[test]
+        fn drops_everything_that_can_reach_the_system() {
+            for (kind, key, flags) in [
+                (DOWN, 0x31, CMD),         // Cmd+Space
+                (DOWN, K_VK_ESCAPE, CMD),
+                (DOWN, 0x03, FN),          // Globe+F
+                (DOWN, 0x7A, FN),          // F1
+                (DOWN, 0xA0, 0),           // Mission Control
+                (DOWN, 0xB1, 0),           // Spotlight
+                (DOWN, 0x48, 0),           // Volume up
+                (FLAGS, 0x38, SHIFT),      // Shift (Sticky Keys)
+                (FLAGS, K_VK_FUNCTION, 0),
+                (FLAGS, K_VK_CAPS_LOCK, 0),
+                (K_CG_EVENT_SYSTEM_DEFINED, 0, 0),
+            ] {
+                assert!(should_drop(kind, key, flags), "{kind} {key:#x} {flags:#x}");
+            }
         }
     }
 }
