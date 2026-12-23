@@ -3,7 +3,7 @@
 # Base images are pinned as tag@sha256 multi-arch index digests.
 
 # --- build: produce dist-web/ ---------------------------------------------
-FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 # --ignore-scripts: no install-time scripts from dependencies run in the build.
