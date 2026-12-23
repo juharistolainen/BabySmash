@@ -97,6 +97,9 @@ jobs:
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Ad-hoc signature (no Apple account). Without it the bundle is left
+          # unsealed and macOS calls the downloaded app damaged. Only read on macOS.
+          APPLE_SIGNING_IDENTITY: "-"
         with:
           tagName: ${{ steps.release.outputs.tag_name }}
           releaseName: ${{ steps.release.outputs.release_name }}
@@ -108,9 +111,15 @@ jobs:
             - **Windows**: `.msi` / NSIS `.exe`
             - **Linux**: `.deb` / `.AppImage`
 
+            The macOS builds are not notarized. If macOS blocks the first launch, go to **System Settings > Privacy & Security** and choose **Open Anyway**.
+
             On macOS, grant **Accessibility** to BabySmash before enabling Baby Lock for full shortcut capture. Hold **Esc** for 2 seconds to unlock.
           releaseDraft: false
           prerelease: false
           uploadWorkflowArtifacts: true
           projectPath: .
           args: ${{ matrix.args }}
+
+      - name: Verify macOS signature
+        if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict --verbose=2 "src-tauri/target/${{ matrix.rust_targets }}/release/bundle/macos/BabySmash.app"
