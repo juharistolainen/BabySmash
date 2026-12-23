@@ -12,7 +12,10 @@
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build"
+    "tauri:build": "tauri build",
+    "web:build": "node web/build.mjs",
+    "web:dev": "node web/build.mjs && node web/serve.mjs",
+    "web:test": "node --test \"web/test/*.test.mjs\""
   },
   "license": "MIT",
   "dependencies": {

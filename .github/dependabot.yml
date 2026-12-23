@@ -1,0 +1,14 @@
+# Weekly update pull requests for the web container's base images
+# (web/Dockerfile, pinned as tag@sha256) and for GitHub Actions.
+# npm dependencies are left out on purpose.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /web
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

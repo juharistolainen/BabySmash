@@ -1,0 +1,712 @@
+/* Page, dialog and burst styles for the web build. Ported from the scoped <style> blocks
+   in src/routes/+page.svelte, src/lib/Modal.svelte, PreferencesDialog.svelte and
+   AboutDialog.svelte; selectors are prefixed where Svelte scoping used to keep them apart.
+   Theme tokens come from src/app.css. */
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---- Page (+page.svelte) ---- */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.brand {
+  position: absolute;
+  top: 1.25rem;
+  left: 1.5rem;
+  z-index: 3;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.brand.dim {
+  opacity: 0.35;
+}
+
+.brand h1 {
+  margin: 0;
+  font-family: "Fredoka", "Nunito", sans-serif;
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--ink);
+  text-shadow: 0 2px 0 var(--title-shadow);
+}
+
+.brand p {
+  margin: 0.45rem 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.playfield {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.burst {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--s);
+  height: var(--s);
+  margin-left: calc(var(--s) / -2);
+  margin-top: calc(var(--s) / -2);
+  display: grid;
+  place-items: center;
+  color: white;
+  font-family: "Fredoka", "Nunito", sans-serif;
+  font-size: calc(var(--s) * 0.48);
+  font-weight: 700;
+  transform: rotate(var(--r)) scale(0.2);
+  animation: pop-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) forwards,
+    drift-out 1.7s ease-in 0.45s forwards;
+  filter: drop-shadow(0 8px 14px var(--burst-shadow));
+  pointer-events: none;
+}
+
+.burst span {
+  line-height: 1;
+}
+
+.shape-circle {
+  background: var(--c);
+  border-radius: 50%;
+}
+
+.shape-square {
+  background: var(--c);
+  border-radius: 18%;
+}
+
+.shape-triangle {
+  background: transparent;
+  color: var(--c);
+  filter: drop-shadow(0 8px 10px var(--burst-shadow));
+}
+
+.shape-triangle::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  background: var(--c);
+  clip-path: polygon(50% 8%, 92% 88%, 8% 88%);
+  border-radius: 8px;
+}
+
+.shape-triangle span {
+  position: relative;
+  z-index: 1;
+  color: white;
+  transform: translateY(12%);
+}
+
+.shape-star {
+  background: var(--c);
+  clip-path: polygon(
+    50% 4%,
+    61% 35%,
+    94% 35%,
+    67% 57%,
+    78% 91%,
+    50% 70%,
+    22% 91%,
+    33% 57%,
+    6% 35%,
+    39% 35%
+  );
+}
+
+.shape-letter {
+  background: var(--c);
+  border-radius: 28%;
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.12);
+}
+
+.shape-emoji::before {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--c) 0%, transparent 68%);
+  opacity: 0.6;
+}
+
+.shape-emoji .emoji {
+  position: relative;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: calc(var(--s) * 0.72);
+  font-weight: 400;
+}
+
+.shape-emoji .badge {
+  position: absolute;
+  right: -2%;
+  bottom: -2%;
+  min-width: calc(var(--s) * 0.34);
+  height: calc(var(--s) * 0.34);
+  padding: 0 0.15em;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--c);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15);
+  font-size: calc(var(--s) * 0.22);
+}
+
+@keyframes pop-in {
+  to {
+    transform: rotate(var(--r)) scale(1);
+  }
+}
+
+@keyframes drift-out {
+  to {
+    opacity: 0;
+    transform: rotate(calc(var(--r) + 18deg)) scale(1.15) translateY(-28px);
+  }
+}
+
+.controls {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  width: min(320px, calc(100vw - 2rem));
+  padding: 1rem;
+  background: var(--panel);
+  border: 2px solid var(--panel-border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.controls.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px);
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -0.25rem -0.25rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.controls button.minimize {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.reopen {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 4;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 2px solid var(--panel-border);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-size: 1.3rem;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.reopen:hover {
+  transform: scale(1.06);
+}
+
+.reopen.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.6);
+}
+
+.controls button {
+  border: none;
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--button-bg);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.controls button:hover {
+  transform: translateY(-1px);
+  background: var(--button-bg-hover);
+}
+
+.controls .row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.65rem;
+}
+
+.controls button.primary {
+  color: white;
+  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-deep) 100%);
+}
+
+.controls button.primary:hover {
+  background: linear-gradient(180deg, var(--accent-hover) 0%, var(--accent-deep) 100%);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.hint kbd {
+  display: inline-block;
+  padding: 0.05rem 0.35rem;
+  border-radius: 6px;
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  font-family: inherit;
+  font-weight: 800;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.controls button.settings {
+  background: var(--warn-bg);
+}
+
+.controls button.settings:hover {
+  background: var(--warn-bg-hover);
+}
+
+.unlock-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 2rem;
+  z-index: 5;
+  transform: translateX(-50%);
+  width: min(280px, 70vw);
+  padding: 0.75rem 1rem 0.9rem;
+  border-radius: 999px;
+  background: var(--unlock-bg);
+  color: white;
+  text-align: center;
+  font-weight: 800;
+  overflow: hidden;
+}
+
+.unlock-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  /* --p (0..1) is set on .unlock-bar by app.js; no inline style attribute, for the CSP. */
+  transform: scaleX(var(--p, 0));
+  background: linear-gradient(90deg, var(--unlock-a), var(--unlock-b));
+  opacity: 0.85;
+}
+
+.unlock-bar span {
+  position: relative;
+  z-index: 1;
+}
+
+/* Inset by 1.1rem each side so the icon isn't clipped by the pill at 0% / 100%. */
+.unlock-bar .unlock-icon {
+  position: absolute;
+  top: 50%;
+  left: calc(1.1rem + var(--p) * (100% - 2.2rem));
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 1.35rem;
+  font-weight: 400;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+}
+
+/* ---- Baby Lock (web only) ---- */
+
+/* While locked the browser must not scroll, bounce, pull-to-refresh or pinch-zoom. It also
+   keeps the browser from cancelling the touch that is holding the unlock corner. */
+html.baby-locked,
+html.baby-locked body,
+.stage.locked,
+.stage.locked * {
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+}
+
+.lock-info {
+  position: absolute;
+  left: 1.5rem;
+  /* Above the unlock bar, which shares the bottom edge. */
+  bottom: 5.75rem;
+  z-index: 3;
+  max-width: min(26rem, calc(100vw - 3rem));
+  pointer-events: none;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.lock-info p {
+  margin: 0.3rem 0 0;
+}
+
+/* The live region that says how to unlock. It has to stay readable over any burst behind
+   it, so it gets full-strength ink on a panel. Empty (unlocked) it takes no space; it is
+   never display: none, which would take it out of the accessibility tree. */
+.lock-info .lock-how {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.lock-info .lock-how:not(:empty) {
+  margin-bottom: 0.5rem;
+  padding: 0.55rem 0.8rem;
+  border: 2px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.lock-level {
+  display: inline-block;
+  padding: 0.15rem 0.65rem;
+  border-radius: 999px;
+  font-weight: 800;
+  color: white;
+  background: var(--unlock-bg);
+}
+
+.lock-level[data-level="strong"] {
+  background: var(--accent-deep);
+}
+
+.lock-level[data-level="play-only"] {
+  background: var(--danger);
+}
+
+.unlock-corner,
+.unlock-confirm {
+  position: absolute;
+  z-index: 5;
+  border: 2px solid var(--panel-border);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.unlock-corner {
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  width: 4rem;
+  height: 4rem;
+  padding: 0;
+  border-radius: 999px;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 1.5rem;
+  opacity: 0.7;
+}
+
+/* Appears after a press on the corner button, well away from it: unlocking this way takes
+   two different targets in a row (see lock.js pressCorner). */
+.unlock-confirm {
+  top: 50%;
+  left: max(1rem, env(safe-area-inset-left));
+  transform: translateY(-50%);
+  min-width: 5.5rem;
+  min-height: 3.5rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.unlock-corner:focus-visible,
+.unlock-confirm:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .lock-info {
+    left: 1rem;
+    right: 1rem;
+    max-width: none;
+  }
+
+  /* Clear of the lock text, which takes the lower half of a phone screen. */
+  .unlock-confirm {
+    top: 33%;
+  }
+
+  .brand {
+    left: 1rem;
+    right: 1rem;
+  }
+
+  .controls {
+    left: 1rem;
+    right: 1rem;
+    width: auto;
+  }
+}
+
+/* A phone on its side: the lock text fills the lower part, so the Unlock button goes to the
+   top, between the title and the corner button. */
+@media (max-height: 480px) {
+  .unlock-confirm {
+    top: max(1rem, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+/* ---- Dialog shell (Modal.svelte) ---- */
+
+.modal {
+  width: min(520px, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 0;
+  border: 2px solid var(--panel-border);
+  border-radius: 22px;
+  background: var(--panel-solid);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.modal::backdrop {
+  background: rgba(10, 20, 35, 0.4);
+  backdrop-filter: blur(3px);
+}
+
+.modal .body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.25rem 1.4rem 1.4rem;
+}
+
+.modal header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal h2 {
+  margin: 0;
+  font-family: "Fredoka", "Nunito", sans-serif;
+  font-size: 1.6rem;
+}
+
+.modal footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.modal button {
+  border: none;
+  color: var(--ink);
+  font-weight: 800;
+}
+
+/* Section headings in dialog content share one style. */
+.modal h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.modal .close {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 999px;
+  background: var(--button-bg);
+}
+
+.modal .close:hover {
+  background: var(--button-bg-hover);
+}
+
+.modal .done {
+  padding: 0.7rem 1.4rem;
+  border-radius: 12px;
+  color: white;
+  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-deep) 100%);
+}
+
+.modal .done:hover {
+  background: linear-gradient(180deg, var(--accent-hover) 0%, var(--accent-deep) 100%);
+}
+
+/* ---- Preferences (PreferencesDialog.svelte) ---- */
+
+.modal .segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.3rem;
+  padding: 0.3rem;
+  border-radius: 14px;
+  background: var(--button-bg);
+}
+
+.modal .segmented button {
+  padding: 0.6rem 0.5rem;
+  border-radius: 10px;
+  background: transparent;
+  transition: background 0.15s ease;
+}
+
+.modal .segmented button.active {
+  background: var(--panel-solid);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.modal .segmented.two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.modal .volume {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.7rem;
+  padding: 0 0.3rem;
+}
+
+.modal .volume input {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.modal .themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.6rem;
+}
+
+.modal .theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.9rem 0.5rem 0.7rem;
+  border-radius: 16px;
+  border: 3px solid transparent;
+  background: var(--bg);
+  background-size: cover;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.modal .theme-card:hover {
+  transform: translateY(-2px);
+}
+
+.modal .theme-card.active {
+  border-color: var(--accent);
+}
+
+.theme-card .preview {
+  font-size: 1.6rem;
+  letter-spacing: 0.08em;
+  font-family: "Fredoka", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+
+.theme-card .name {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: 0.85rem;
+}
+
+/* ---- About (AboutDialog.svelte, web version) ---- */
+
+.about .hero {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.about .hero img {
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.about .hero p {
+  margin: 0;
+}
+
+.about .name {
+  font-family: "Fredoka", "Nunito", sans-serif;
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.about .version {
+  font-weight: 800;
+  color: var(--accent);
+  /* Let parents select the version for bug reports, unlike the rest of the app. */
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.about .tagline,
+.about .note {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.about .note {
+  margin: 0;
+}
+
+.about a {
+  color: var(--accent);
+  font-weight: 800;
+}

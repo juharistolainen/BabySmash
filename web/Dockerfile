@@ -21,8 +21,8 @@ RUN npm run web:build
 FROM scratch AS dist
 COPY --from=build /src/dist-web/ /
 
-# --- runtime --------------------------------------------------------------
-FROM nginxinc/nginx-unprivileged:alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7
+# --- hardened root filesystem ----------------------------------------------
+FROM nginxinc/nginx-unprivileged:alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7 AS rootfs
 
 USER root
 # Drop the stock entrypoint (it rewrites config at start), the default site
@@ -30,7 +30,11 @@ USER root
 # scanners can still list packages). Make the config tree, the unused nginx
 # cache dir and /var/tmp root-owned and not writable by nginx. Only /tmp
 # stays writable (compose mounts a tmpfs over it).
-RUN rm -rf /docker-entrypoint.sh /docker-entrypoint.d /etc/nginx/conf.d \
+#
+# First install Alpine security fixes newer than the pinned base. A cached
+# layer hides later fixes: rebuild with --pull --no-cache to pick them up.
+RUN apk upgrade --no-cache \
+ && rm -rf /docker-entrypoint.sh /docker-entrypoint.d /etc/nginx/conf.d \
         /usr/share/nginx/html /sbin/apk \
  && chown -R -h root:root /etc/nginx /var/cache/nginx \
  && chmod -R go-w /etc/nginx /var/cache/nginx \
@@ -38,6 +42,13 @@ RUN rm -rf /docker-entrypoint.sh /docker-entrypoint.d /etc/nginx/conf.d \
 
 COPY --chown=0:0 --chmod=0644 web/nginx.conf /etc/nginx/nginx.conf
 COPY --from=dist --chown=0:0 --chmod=u=rwX,go=rX / /usr/share/nginx/html/
+
+# --- runtime --------------------------------------------------------------
+# Flattened to one layer, so files replaced or removed above (old packages,
+# apk) are really gone and add no size.
+FROM scratch
+COPY --from=rootfs / /
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 USER 101:101
 EXPOSE 8080
