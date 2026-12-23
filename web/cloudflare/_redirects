@@ -1,0 +1,2 @@
+# Serve the page at / without a redirect (html_handling is "none").
+/ /index.html 200

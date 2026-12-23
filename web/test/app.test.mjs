@@ -467,6 +467,27 @@ describe("unlocked", () => {
   });
 });
 
+describe("About", () => {
+  test("shows where it runs, and copies everything as text", async () => {
+    let copied = "";
+    page.window.navigator.clipboard = { writeText: async (value) => void (copied = value) };
+    page.click(page.$("about-button"));
+    assert.equal(page.$("about-dialog").open, true);
+    assert.equal(page.$("about-system").textContent, "Windows");
+    assert.equal(page.$("about-browser").textContent, "Chrome 146 (Chromium)");
+
+    page.click(page.$("about-copy"));
+    await flush();
+    assert.match(copied, /^BabySmash Version \d+\.\d+\.\d+\S* \(web\)\nCopyright \(C\) \d{4} \S.*\n\nBuild:\n {2}Build: [0-9a-f]{12}\n/);
+    assert.match(copied, /\n {2}TypeScript: \d+\.\d+/);
+    assert.match(copied, /\n {2}System: Windows\n {2}Browser: Chrome 146 \(Chromium\)$/);
+    assert.equal(page.$("about-copy").textContent, "Copied!");
+    page.clock.advance(1500);
+    assert.equal(page.$("about-copy").textContent, "Copy details");
+    page.$("about-dialog").close();
+  });
+});
+
 describe("locked: the live region and the corner button", () => {
   test("locking with a mouse on a device with no touch screen still shows the corner button", async () => {
     await lockByClick("mouse");

@@ -1,0 +1,16 @@
+{
+  // Hosts the static web version on Cloudflare Workers. No Worker code, only files.
+  // The Release workflow deploys this for every pushed v* tag.
+  // By hand: npm run web:deploy
+  "name": "babysmash",
+  "compatibility_date": "2026-12-23",
+  "workers_dev": true,
+  "routes": [{ "pattern": "babysmash.fun", "custom_domain": true }],
+  "assets": {
+    "directory": "../../dist-cloudflare",
+    // The service worker precaches index.html. The default handling redirects it to /,
+    // and browsers refuse a cached redirected response for a page load.
+    "html_handling": "none",
+    "not_found_handling": "none"
+  }
+}

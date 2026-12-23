@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag to build (e.g. v1.0.0). Leave empty to build the current ref without creating a GitHub Release."
+        description: "Existing tag to release (e.g. v1.0.0); replaces files already on that release. Leave empty to only build the current ref."
         required: false
         type: string
 
@@ -79,11 +79,24 @@ jobs:
       - name: Resolve release settings
         id: release
         shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
+          # Only a pushed tag or an explicit tag input may touch a Release. A manual
+          # run without one just uploads workflow artifacts: writing to the current
+          # version's Release would replace files that Homebrew has checksums for.
+          tag="$INPUT_TAG"
+          if [[ -z "$tag" && "$GITHUB_EVENT_NAME" == "push" ]]; then
+            tag="$GITHUB_REF_NAME"
+          fi
+          if [[ -n "$tag" && ! "$tag" =~ ^v[0-9][0-9A-Za-z.+-]*$ ]]; then
+            echo "::error::'$tag' is not a version tag like v1.0.0."
+            exit 1
+          fi
           # GitHub.com can host Releases; Origin CI still builds + uploads workflow artifacts.
-          if [[ "${GITHUB_SERVER_URL}" == "https://github.com" ]]; then
+          if [[ -n "$tag" && "${GITHUB_SERVER_URL}" == "https://github.com" ]]; then
             echo "create_release=true" >> "$GITHUB_OUTPUT"
-            echo "tag_name=v__VERSION__" >> "$GITHUB_OUTPUT"
+            echo "tag_name=$tag" >> "$GITHUB_OUTPUT"
             echo "release_name=BabySmash v__VERSION__" >> "$GITHUB_OUTPUT"
           else
             echo "create_release=false" >> "$GITHUB_OUTPUT"
@@ -121,3 +134,120 @@ jobs:
       - name: Verify macOS signature
         if: runner.os == 'macOS'
         run: codesign --verify --deep --strict --verbose=2 "src-tauri/target/${{ matrix.rust_targets }}/release/bundle/macos/BabySmash.app"
+
+  # Publishes the web version to https://babysmash.fun once every desktop build is
+  # on the Release. Pushed tags only: a manual re-release of an old tag must not
+  # roll the site back. Needs the CLOUDFLARE_API_TOKEN secret and the
+  # CLOUDFLARE_ACCOUNT_ID variable.
+  publish-web:
+    name: Publish web version
+    needs: publish-tauri
+    if: github.event_name == 'push' && github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    concurrency:
+      group: publish-web
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Test the web version
+        run: npm run web:test
+
+      - name: Build and deploy to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: npm run web:deploy
+
+      - name: Check the live site
+        run: |
+          for _ in {1..12}; do
+            if curl -fsS -m 10 https://babysmash.fun/ | cmp -s - dist-cloudflare/index.html; then
+              echo "https://babysmash.fun serves this build."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::https://babysmash.fun does not serve this build."
+          exit 1
+
+  # Publishes the web container image to GitHub Packages once every desktop build
+  # is on the Release: ghcr.io/<owner>/babysmash-web:<version>, plus :latest unless
+  # the version is a prerelease (v1.1.0-beta.1). Pushed tags only, like publish-web.
+  # Actions are pinned to a commit SHA; .github/dependabot.yml keeps them current.
+  publish-image:
+    name: Publish container image
+    needs: publish-tauri
+    if: github.event_name == 'push' && github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: publish-image
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Container checks
+        run: bash web/test/container.sh --require-pwa
+
+      # Emulation for the arm64 half of the nginx stage.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Resolve image tags
+        id: image
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          # Image names must be lowercase, and tags cannot contain "+".
+          image="ghcr.io/$(tr '[:upper:]' '[:lower:]' <<<"$GITHUB_REPOSITORY_OWNER")/babysmash-web"
+          tags="--tag $image:${version//+/-}"
+          [[ "${version%%+*}" == *-* ]] || tags="$tags --tag $image:latest"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Packages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$GITHUB_TOKEN"
+
+      - name: Build and push
+        env:
+          TAGS: ${{ steps.image.outputs.tags }}
+          VERSION: ${{ steps.image.outputs.version }}
+        run: |
+          meta=()
+          for kv in \
+            "title=BabySmash" \
+            "description=Keyboard smash play for babies, web version" \
+            "source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            "url=https://babysmash.fun" \
+            "version=$VERSION" \
+            "revision=$GITHUB_SHA" \
+            "licenses=MIT"
+          do
+            # Labels for each image, annotations for the multi-platform index
+            # (GitHub Packages reads the description from the index).
+            meta+=(--label "org.opencontainers.image.$kv")
+            meta+=(--annotation "index:org.opencontainers.image.$kv")
+          done
+          # shellcheck disable=SC2086 # TAGS is a list of flags
+          docker buildx build --pull --push -f web/Dockerfile \
+            --platform linux/amd64,linux/arm64 $TAGS "${meta[@]}" .

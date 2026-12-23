@@ -1,6 +1,6 @@
 [package]
 name = "babysmash"
-version = "1.0.2"
+version = "1.0.3"
 description = "BabySmash — keyboard smash play for babies"
 authors = ["BabySmash"]
 edition = "2021"

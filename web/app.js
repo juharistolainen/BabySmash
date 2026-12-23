@@ -21,7 +21,13 @@ import {
 import { getTheme, THEMES } from "./lib/themes.js";
 import { SOUNDSCAPES } from "./lib/soundscapes.js";
 import { createBabyLock, describeLock } from "./lock.js";
-import { capturesSystemKeys, detectPlatform, metaSpoilsEscHold, readFormFactors } from "./platform.js";
+import {
+  capturesSystemKeys,
+  describePlatform,
+  detectPlatform,
+  metaSpoilsEscHold,
+  readFormFactors,
+} from "./platform.js";
 import { registerServiceWorker, setupInstall } from "./pwa.js";
 
 const MAX_BURSTS = 40;
@@ -60,6 +66,11 @@ const el = {
   reopen: $("reopen"),
   prefsDialog: /** @type {HTMLDialogElement} */ ($("prefs-dialog")),
   aboutDialog: /** @type {HTMLDialogElement} */ ($("about-dialog")),
+  aboutVersion: $("about-version"),
+  aboutCopyright: $("about-copyright"),
+  aboutSystem: $("about-system"),
+  aboutBrowser: $("about-browser"),
+  aboutCopy: $("about-copy"),
   modeGroup: $("mode-group"),
   themeGroup: $("theme-group"),
   ambienceGroup: $("ambience-group"),
@@ -230,7 +241,30 @@ function openPreferences() {
 }
 
 function openAbout() {
-  if (!babyLocked && !dialogOpen()) el.aboutDialog.showModal();
+  if (babyLocked || dialogOpen()) return;
+  const { system, browser } = describePlatform(detectPlatform());
+  el.aboutSystem.textContent = system;
+  el.aboutBrowser.textContent = browser;
+  el.aboutDialog.showModal();
+}
+
+/** Plain-text dump for bug reports, in the same layout as the desktop app's. */
+async function copyAboutDetails() {
+  const lines = [`BabySmash ${el.aboutVersion.textContent}`, el.aboutCopyright.textContent];
+  for (const section of el.aboutDialog.querySelectorAll("section")) {
+    lines.push("", `${section.querySelector("h3")?.textContent}:`);
+    const values = section.querySelectorAll("dd");
+    section.querySelectorAll("dt").forEach((label, i) => {
+      lines.push(`  ${label.textContent}: ${values[i].textContent}`);
+    });
+  }
+  try {
+    await navigator.clipboard.writeText(lines.join("\n"));
+    el.aboutCopy.textContent = "Copied!";
+    window.setTimeout(() => (el.aboutCopy.textContent = "Copy details"), 1500);
+  } catch {
+    // The clipboard can be unavailable (permissions, plain http); ignore.
+  }
 }
 
 function closeDialogs() {
@@ -490,6 +524,7 @@ el.lockButton.addEventListener("click", lockNow);
 el.fullscreenButton.addEventListener("click", () => void toggleFullscreen());
 el.prefsButton.addEventListener("click", openPreferences);
 el.aboutButton.addEventListener("click", openAbout);
+el.aboutCopy.addEventListener("click", () => void copyAboutDetails());
 
 darkQuery.addEventListener("change", (event) => {
   systemDark = event.matches;

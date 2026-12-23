@@ -697,6 +697,7 @@ html.baby-locked body,
 }
 
 .about .tagline,
+.about .copyright,
 .about .note {
   font-size: 0.85rem;
   color: var(--ink-soft);
@@ -704,6 +705,44 @@ html.baby-locked body,
 
 .about .note {
   margin: 0;
+}
+
+.about dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.3rem 1rem;
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: 14px;
+  background: var(--button-bg);
+  font-size: 0.9rem;
+}
+
+.about dt {
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.about dd {
+  margin: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.about .copy {
+  padding: 0.7rem 1.2rem;
+  border: none;
+  border-radius: 12px;
+  color: var(--ink);
+  font-weight: 800;
+  background: var(--button-bg);
+}
+
+.about .copy:hover {
+  background: var(--button-bg-hover);
 }
 
 .about a {

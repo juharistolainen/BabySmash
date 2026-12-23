@@ -6,6 +6,8 @@
 !src/lib
 !src/app.css
 !static/favicon.png
+# Only for the copyright line in the About dialog.
+!src-tauri/tauri.conf.json
 # web/ stays included as a whole so new page sources (sw.js, manifest, icons,
 # platform.js, ...) are never dropped silently. The excludes below keep
 # secrets and container-only files out of the build context.

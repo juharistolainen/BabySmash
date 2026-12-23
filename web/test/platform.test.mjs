@@ -5,7 +5,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { capturesSystemKeys, detectPlatform, metaSpoilsEscHold, readFormFactors } from "../platform.js";
+import {
+  capturesSystemKeys,
+  describePlatform,
+  detectPlatform,
+  metaSpoilsEscHold,
+  readFormFactors,
+} from "../platform.js";
 
 const UA = {
   chromeMac:
@@ -405,5 +411,30 @@ describe("metaSpoilsEscHold: where a held Cmd hides key-ups", () => {
     assert.equal(metaSpoilsEscHold(detectPlatform(uaOnly(UA.safariMac, 0))), true);
     assert.equal(metaSpoilsEscHold(detectPlatform(uaOnly(UA.safariMac, 5))), true);
     assert.equal(metaSpoilsEscHold(detectPlatform(uaOnly(UA.chromeWindows, 0))), false);
+  });
+});
+
+describe("describePlatform: the About dialog's wording", () => {
+  const CASES = [
+    ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36", "Windows", "Chrome 146 (Chromium)"],
+    ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 Edg/145.0.0.0", "Windows", "Edge 145 (Chromium)"],
+    ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15", "macOS", "Safari 26.1 (WebKit)"],
+    ["Mozilla/5.0 (X11; Linux x86_64; rv:145.0) Gecko/20100101 Firefox/145.0", "Linux", "Firefox 145 (Gecko)"],
+    ["Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/146.0.0.0 Mobile/15E148 Safari/604.1", "iOS", "Chrome 146 (WebKit)"],
+    ["", "unknown", "unknown"],
+  ];
+  for (const [userAgent, system, browser] of CASES) {
+    test(`${system}: ${browser}`, () => {
+      const nav = { userAgent, maxTouchPoints: 0 };
+      assert.deepEqual(describePlatform(detectPlatform(nav, { matchMedia: null }), nav), { system, browser });
+    });
+  }
+
+  test("a Chromium browser that hides its name", () => {
+    const nav = { userAgent: "x", userAgentData: { platform: "macOS", brands: [{ brand: "Chromium" }] } };
+    assert.deepEqual(describePlatform(detectPlatform(nav, { matchMedia: null }), nav), {
+      system: "macOS",
+      browser: "Chromium-based browser",
+    });
   });
 });

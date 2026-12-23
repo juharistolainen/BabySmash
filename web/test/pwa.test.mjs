@@ -325,6 +325,7 @@ function copyInputs(dest) {
   copy("src/lib");
   copy("src/app.css");
   copy("static/favicon.png");
+  copy("src-tauri/tauri.conf.json");
   copy("web", (src) => !src.startsWith(path.join(REPO_ROOT, "web", "test")));
 }
 

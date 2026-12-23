@@ -61,6 +61,7 @@ check() { if [ "$2" = "$3" ]; then ok "$1"; else bad "$1 (expected '$3', got '$2
 probe="$TMP/ctx"
 for f in package.json package-lock.json tsconfig.json src/lib/a.ts src/app.css \
          static/favicon.png static/other.png README.md src-tauri/x.rs node_modules/x/y.js \
+         src-tauri/tauri.conf.json \
          web/app.js web/new-source.js web/sw.js web/manifest.webmanifest web/icons/i.png \
          web/nginx.conf web/Dockerfile web/compose.yaml web/extra.conf web/test/x.sh \
          web/.env web/.env.local web/sub/.npmrc web/.git/config web/tls.key web/cert.pem \
@@ -70,7 +71,7 @@ done
 cp "$ROOT/.dockerignore" "$probe/.dockerignore"
 printf 'FROM scratch\nCOPY . /\n' | docker build -q -o "type=local,dest=$TMP/ctxout" -f - "$probe" >/dev/null
 for f in package.json package-lock.json tsconfig.json src/lib/a.ts src/app.css static/favicon.png \
-         web/app.js web/new-source.js web/sw.js web/manifest.webmanifest web/icons/i.png web/nginx.conf; do
+         web/app.js web/new-source.js web/sw.js web/manifest.webmanifest web/icons/i.png web/nginx.conf src-tauri/tauri.conf.json; do
   if [ -f "$TMP/ctxout/$f" ]; then ok "build context includes $f"; else bad "build context drops $f"; fi
 done
 for f in static/other.png README.md src-tauri/x.rs node_modules/x/y.js web/Dockerfile web/compose.yaml \

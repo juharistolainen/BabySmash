@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds the static web version into dist-web/ with no bundler and no runtime deps.
 //
-//   dist-web/index.html             templated: __ASSETS__ and __VERSION__ substituted
+//   dist-web/index.html             templated: __NAME__ slots substituted
 //   dist-web/manifest.webmanifest   web app manifest (stable URL)
 //   dist-web/icons/...              app icons (stable URLs: the manifest and home screens keep them)
 //   dist-web/sw.js                  service worker; the build fills in its version and file list
@@ -10,6 +10,9 @@
 // The shared src/lib modules are type-stripped by tsc (web/tsconfig.json) into
 // assets/<hash>/lib/. All assets live in one hashed folder, so relative imports and
 // url() references between them never need rewriting.
+//
+// index.html also gets the About details: __VERSION__, __COPYRIGHT__ (from
+// src-tauri/tauri.conf.json, shared with the desktop app), __BUILD__ and __TYPESCRIPT__.
 //
 // To add files: put immutable assets in ASSET_SOURCES, and files that must keep a
 // stable URL at the site root in ROOT_FILES. sw.js is written last and precaches every
@@ -32,7 +35,7 @@ export const DEFAULT_OUT_DIR = path.join(REPO_ROOT, "dist-web");
  * @typedef {{
  *   transform?: (buf: Buffer) => Buffer,  // applied to each file's contents
  *   include?: RegExp,                      // directories: only file names matching this ship
- *   template?: boolean,                    // root files: substitute __ASSETS__ and __VERSION__
+ *   template?: boolean,                    // root files: substitute the __NAME__ slots
  * }} SourceOptions
  */
 
@@ -130,6 +133,14 @@ function readPackageVersion(root) {
   return JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).version;
 }
 
+/** The one copyright line, also used by the desktop app's About dialog and bundles. */
+function readCopyright(root) {
+  const conf = JSON.parse(fs.readFileSync(path.join(root, "src-tauri", "tauri.conf.json"), "utf8"));
+  const copyright = conf.bundle?.copyright;
+  if (!copyright) throw new Error("src-tauri/tauri.conf.json has no bundle.copyright");
+  return copyright;
+}
+
 /**
  * The service worker's version: a hash over every file it precaches (path and contents)
  * and over its own template, so any change to anything shipped gives a new version.
@@ -188,7 +199,14 @@ export function build({ outDir = DEFAULT_OUT_DIR, root = REPO_ROOT } = {}) {
     const shipped = new Map();
     for (const rel of sorted) shipped.set(`${assetsPath}/${rel}`, assets.get(rel));
 
-    const vars = { __ASSETS__: assetsPath, __VERSION__: escapeHtml(readPackageVersion(root)) };
+    const vars = {
+      __ASSETS__: assetsPath,
+      __VERSION__: escapeHtml(readPackageVersion(root)),
+      __COPYRIGHT__: escapeHtml(readCopyright(root)),
+      // The content hash, not a time: the same source must give the same files.
+      __BUILD__: hash,
+      __TYPESCRIPT__: escapeHtml(require("typescript/package.json").version),
+    };
     for (const [dest, src, opts] of ROOT_FILES) {
       for (const [rel, file] of sourceEntries(root, dest, src, opts)) {
         let buf = fs.readFileSync(file);

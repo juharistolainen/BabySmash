@@ -87,6 +87,15 @@ describe("index.html", () => {
     assert.ok(html.includes(`Version ${version}`), "About shows the package.json version");
   });
 
+  test("About shows the desktop app's copyright, the build and the TypeScript version", () => {
+    const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(REPO_ROOT, rel), "utf8"));
+    const { copyright } = readJson("src-tauri/tauri.conf.json").bundle;
+    assert.ok(copyright);
+    assert.ok(html.includes(`>${copyright}</p>`));
+    assert.ok(html.includes(`<dd>${result.hash}</dd>`));
+    assert.ok(html.includes(`<dd>${readJson("node_modules/typescript/package.json").version}</dd>`));
+  });
+
   test("every src/href outside <a> is local and resolves", () => {
     const tags = html.matchAll(/<([a-z]+)\b([^>]*)>/gi);
     let count = 0;

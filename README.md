@@ -2,6 +2,8 @@
 
 Cross-platform desktop play app for babies: every keyboard smash (and screen poke) bursts colorful shapes and playful tones. Built with **Tauri 2**, **SvelteKit**, and **TypeScript**.
 
+[![BabySmash demo: key smashes and taps bursting into shapes, animals, sea creatures and space emoji](docs/media/demo.gif)](docs/media/demo.mp4)
+
 ## Features (first slice)
 
 - **Smash feedback** — keys and pointer taps spawn animated shapes/letters with Web Audio tones
@@ -93,6 +95,8 @@ OS-reserved shortcuts are **not** fully suppressed yet:
 
 `web/` holds a browser version of the game: plain HTML, CSS and JavaScript with no runtime dependencies. It reuses the smash, theme, sound and preference modules from `src/lib`, can be installed as an app, and plays offline.
 
+Play it at **https://babysmash.fun**. It runs on Cloudflare Workers (`web/cloudflare/`), and the Release workflow publishes a new version for every pushed `v*` tag.
+
 ```bash
 npm run web:dev             # build into dist-web/ and serve http://127.0.0.1:5180
 npm run web:dev -- --sw     # the same with the real service worker (offline and updates)
@@ -105,6 +109,13 @@ Container: a hardened, unprivileged nginx image that serves the static build on 
 ```bash
 docker compose -f web/compose.yaml up -d --build
 web/test/container.sh --require-pwa     # build, run and check the image
+```
+
+Each release also publishes the image for Intel/AMD and ARM as `ghcr.io/juharistolainen/babysmash-web`, tagged with the version (for example `1.0.3`) and `latest`. To run it with the same restrictions instead of building it:
+
+```bash
+BABYSMASH_IMAGE=ghcr.io/juharistolainen/babysmash-web:latest \
+  docker compose -f web/compose.yaml up -d --no-build
 ```
 
 **HTTPS:** keyboard lock and offline install only work over HTTPS, or on `localhost` / `127.0.0.1`. The container speaks plain HTTP, so put a TLS-terminating proxy in front of it to reach it from other devices.

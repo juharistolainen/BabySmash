@@ -3,7 +3,9 @@
 # Base images are pinned as tag@sha256 multi-arch index digests.
 
 # --- build: produce dist-web/ ---------------------------------------------
-FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
+# Always on the builder's own platform: the output is the same static files for
+# every architecture, and Node under emulation is slow.
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 # --ignore-scripts: no install-time scripts from dependencies run in the build.
@@ -12,6 +14,7 @@ COPY tsconfig.json ./
 COPY src/lib ./src/lib
 COPY src/app.css ./src/app.css
 COPY static/favicon.png ./static/favicon.png
+COPY src-tauri/tauri.conf.json ./src-tauri/tauri.conf.json
 COPY web ./web
 RUN npm run web:build
 

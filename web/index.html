@@ -181,10 +181,39 @@
           <img src="__ASSETS__/favicon.png" alt="" width="72" height="72" />
           <div>
             <p class="name">BabySmash</p>
-            <p class="version">Version __VERSION__ (web)</p>
+            <p class="version" id="about-version">Version __VERSION__ (web)</p>
             <p class="tagline">Keyboard smash play for babies</p>
+            <p class="copyright" id="about-copyright">__COPYRIGHT__</p>
           </div>
         </div>
+
+        <section>
+          <h3>Build</h3>
+          <dl>
+            <dt>Build</dt>
+            <dd>__BUILD__</dd>
+            <dt>Target</dt>
+            <dd>Web browser</dd>
+          </dl>
+        </section>
+        <section>
+          <h3>Technology</h3>
+          <dl>
+            <dt>App</dt>
+            <dd>HTML, CSS and JavaScript</dd>
+            <dt>TypeScript</dt>
+            <dd>__TYPESCRIPT__</dd>
+          </dl>
+        </section>
+        <section>
+          <h3>Running on</h3>
+          <dl>
+            <dt>System</dt>
+            <dd id="about-system">unknown</dd>
+            <dt>Browser</dt>
+            <dd id="about-browser">unknown</dd>
+          </dl>
+        </section>
 
         <p class="note">
           A browser can't block every shortcut. For the strongest Baby Lock, use the
@@ -194,6 +223,7 @@
         </p>
 
         <footer>
+          <button type="button" class="copy" id="about-copy">Copy details</button>
           <button type="button" class="done" data-close>Done</button>
         </footer>
       </div>

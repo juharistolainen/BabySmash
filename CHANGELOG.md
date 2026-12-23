@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.3 — 2026-12-23
+
+BabySmash is online at https://babysmash.fun.
+
+- The web version is hosted on Cloudflare; each release publishes a new version
+- Each release also publishes the web container image for Intel/AMD and ARM: `ghcr.io/juharistolainen/babysmash-web`
+- The web About box shows the copyright, build, technology, system and browser, with a Copy details button like the desktop app's
+- Release workflow: a manual run without a tag only builds, and releases always use the pushed tag
+- MIT license, and a demo video in the README
+
 ## 1.0.2 — 2026-12-22
 
 Baby Lock fixes for macOS, and BabySmash in the browser.

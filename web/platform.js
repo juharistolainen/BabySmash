@@ -189,3 +189,43 @@ export function capturesSystemKeys(platform) {
 export function metaSpoilsEscHold(platform) {
   return platform.os === "mac" || platform.os === "ipados" || platform.os === "ios";
 }
+
+/** @type {Record<Os, string>} */
+const OS_NAMES = {
+  mac: "macOS",
+  windows: "Windows",
+  linux: "Linux",
+  chromeos: "ChromeOS",
+  android: "Android",
+  ios: "iOS",
+  ipados: "iPadOS",
+  unknown: "unknown",
+};
+
+/** @type {Record<Browser, [name: string, version: RegExp | null]>} */
+const BROWSERS = {
+  chrome: ["Chrome", /\b(?:Chrome|CriOS)\/(\d+)/],
+  edge: ["Edge", /\bEdg(?:A|e|iOS)?\/(\d+)/],
+  opera: ["Opera", /\bOPR\/(\d+)/],
+  samsung: ["Samsung Internet", /\bSamsungBrowser\/(\d+)/],
+  firefox: ["Firefox", /\b(?:Firefox|FxiOS)\/(\d+)/],
+  safari: ["Safari", /\bVersion\/(\d+(?:\.\d+)?)/],
+  other: ["", null],
+};
+
+const ENGINE_NAMES = { chromium: "Chromium", gecko: "Gecko", webkit: "WebKit", unknown: "" };
+
+/**
+ * The About dialog's "Running on" values, such as "macOS" and "Safari 26.1 (WebKit)".
+ * @param {Platform} platform
+ * @param {any} [nav]
+ * @returns {{ system: string, browser: string }}
+ */
+export function describePlatform(platform, nav = globalThis.navigator) {
+  const [name, pattern] = BROWSERS[platform.browser];
+  const version = pattern?.exec(String(nav?.userAgent ?? ""))?.[1];
+  const engine = ENGINE_NAMES[platform.engine];
+  let browser = name && version ? `${name} ${version}` : name;
+  if (engine) browser = browser ? `${browser} (${engine})` : `${engine}-based browser`;
+  return { system: OS_NAMES[platform.os], browser: browser || "unknown" };
+}
