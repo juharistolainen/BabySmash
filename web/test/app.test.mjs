@@ -498,6 +498,17 @@ describe("locked: the live region and the corner button", () => {
     assert.equal(page.$("lock-facts").shown, true);
   });
 
+  test("the bottom-left lock instructions fade after five seconds but remain accessible", () => {
+    const info = page.$("lock-info");
+    assert.equal(info.classList.contains("dismissed"), false);
+    page.clock.advance(4999);
+    assert.equal(info.classList.contains("dismissed"), false);
+    page.clock.advance(1);
+    assert.equal(info.classList.contains("dismissed"), true);
+    assert.equal(info.hidden, false);
+    assert.equal(page.$("lock-how").getAttribute("role"), "status");
+  });
+
   test("the live region says how to unlock, and key mashing does not rewrite it", () => {
     const how = page.$("lock-how");
     assert.equal(how.shown, true);

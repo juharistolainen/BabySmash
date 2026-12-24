@@ -47,6 +47,7 @@ const el = {
   unlockIcon: $("unlock-icon"),
   unlockCorner: $("unlock-corner"),
   unlockConfirm: $("unlock-confirm"),
+  lockInfo: $("lock-info"),
   lockHow: $("lock-how"),
   lockFacts: $("lock-facts"),
   lockLevel: $("lock-level"),
@@ -114,6 +115,9 @@ const install = setupInstall({
 /** Shown in the live region for a few seconds after unlocking. */
 let unlockNotice = "";
 let unlockNoticeTimer = 0;
+/** Hide the on-screen lock instructions after the parent has had time to read them. */
+const LOCK_INFO_HIDE_MS = 5000;
+let lockInfoTimer = 0;
 
 const theme = () => getTheme(preferences.theme);
 const soundscape = () => SOUNDSCAPES[preferences.theme];
@@ -383,9 +387,22 @@ function renderLockHow(status, info) {
 /** Renders whatever lock.js reports: the level actually in force, never the one hoped for. */
 function renderLock(status) {
   const confirmWasReady = Boolean(lockStatus.confirm?.ready);
+  const enteredLock = status.locked && !babyLocked;
+  const exitedLock = !status.locked && babyLocked;
   lockStatus = status;
   babyLocked = status.locked;
   fullscreen = status.fullscreen;
+
+  if (enteredLock) {
+    window.clearTimeout(lockInfoTimer);
+    el.lockInfo.classList.toggle("dismissed", false);
+    lockInfoTimer = window.setTimeout(() => {
+      if (babyLocked) el.lockInfo.classList.toggle("dismissed", true);
+    }, LOCK_INFO_HIDE_MS);
+  } else if (exitedLock) {
+    window.clearTimeout(lockInfoTimer);
+    el.lockInfo.classList.toggle("dismissed", false);
+  }
 
   // Stops overscroll, pull-to-refresh and pinch zoom while locked (see style.css).
   document.documentElement.classList.toggle("baby-locked", babyLocked);

@@ -377,6 +377,11 @@ html.baby-locked body,
   font-weight: 700;
   line-height: 1.35;
   color: var(--ink-soft);
+  transition: opacity 300ms ease;
+}
+
+.lock-info.dismissed {
+  opacity: 0;
 }
 
 .lock-info p {
