@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.5 — 2026-12-24
+
+The website now says what BabySmash is, for search engines, AI assistants and shared links.
+
+- The page has a descriptive title and description, and a short introduction under the name (hidden while Baby Lock is on)
+- Links shared in chats and on social sites show a title, a description and a preview image
+- The web About box explains what BabySmash is and links to the desktop download
+- `robots.txt` and `sitemap.xml` on babysmash.fun, and structured data in the page
+- `SEO.md` lists the remaining steps that need an account (Search Console, Bing, GitHub, listing sites)
+
+## 1.0.4 — 2026-12-24
+
+- Web: the on-screen unlock instructions fade out 5 seconds after Baby Lock turns on
+
 ## 1.0.3 — 2026-12-23
 
 BabySmash is online at https://babysmash.fun.

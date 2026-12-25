@@ -11,3 +11,4 @@ vite.config.ts.timestamp-*
 /dist-web
 /dist-cloudflare
 .wrangler
+.vscode/

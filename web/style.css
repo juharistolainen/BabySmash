@@ -48,6 +48,19 @@
   color: var(--ink-soft);
 }
 
+/* What the page is, for a first-time visitor (and for crawlers, which run no script). */
+.brand .lede {
+  max-width: 26rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Nothing for a parent to read while the baby plays. */
+.stage.locked .brand .lede {
+  display: none;
+}
+
 .playfield {
   position: absolute;
   inset: 0;
@@ -703,6 +716,7 @@ html.baby-locked body,
 
 .about .tagline,
 .about .copyright,
+.about .blurb,
 .about .note {
   font-size: 0.85rem;
   color: var(--ink-soft);
@@ -712,15 +726,34 @@ html.baby-locked body,
   margin: 0;
 }
 
+.about .blurb {
+  margin: 0 0 0.5rem;
+  line-height: 1.4;
+}
+
+/* Build, Technology and Running on are reference details for bug reports: kept small and
+   close together so the whole dialog fits a laptop screen without scrolling. */
+.about .details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.about .details h3 {
+  margin-bottom: 0.25rem;
+  font-size: 0.68rem;
+}
+
 .about dl {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.3rem 1rem;
+  gap: 0.1rem 0.8rem;
   margin: 0;
-  padding: 0.7rem 0.9rem;
-  border-radius: 14px;
+  padding: 0.4rem 0.7rem;
+  border-radius: 10px;
   background: var(--button-bg);
-  font-size: 0.9rem;
+  font-size: 0.78rem;
+  line-height: 1.3;
 }
 
 .about dt {

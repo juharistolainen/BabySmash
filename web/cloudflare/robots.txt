@@ -1,0 +1,5 @@
+# Everything here may be crawled, by search engines and AI assistants alike.
+User-agent: *
+Allow: /
+
+Sitemap: https://babysmash.fun/sitemap.xml

@@ -1,6 +1,6 @@
 {
   "name": "babysmash",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "BabySmash — keyboard smash play for babies (Tauri + SvelteKit)",
   "type": "module",
   "scripts": {
@@ -16,7 +16,7 @@
     "web:build": "node web/build.mjs",
     "web:dev": "node web/build.mjs && node web/serve.mjs",
     "web:test": "node --test \"web/test/*.test.mjs\"",
-    "web:build:cloudflare": "node web/build.mjs dist-cloudflare && cp web/cloudflare/_headers web/cloudflare/_redirects dist-cloudflare/",
+    "web:build:cloudflare": "node web/build.mjs dist-cloudflare && cp web/cloudflare/_headers web/cloudflare/_redirects web/cloudflare/robots.txt web/cloudflare/sitemap.xml web/cloudflare/og.png dist-cloudflare/",
     "web:deploy": "npm run web:build:cloudflare && npx wrangler@4.177.0 deploy --config web/cloudflare/wrangler.jsonc"
   },
   "license": "MIT",

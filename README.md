@@ -1,5 +1,12 @@
 # BabySmash
 
+A free game for babies and toddlers: every keyboard smash or screen poke bursts into colourful
+shapes and playful sounds, and **Baby Lock** keeps little hands from leaving the app.
+
+- **Play in the browser:** <https://babysmash.fun> (nothing to install, works offline once installed)
+- **Desktop app for macOS, Windows and Linux:** [latest release](https://github.com/juharistolainen/BabySmash/releases/latest),
+  with the strongest Baby Lock
+
 Cross-platform desktop play app for babies: every keyboard smash (and screen poke) bursts colorful shapes and playful tones. Built with **Tauri 2**, **SvelteKit**, and **TypeScript**.
 
 [![BabySmash demo: key smashes and taps bursting into shapes, animals, sea creatures and space emoji](docs/media/demo.gif)](docs/media/demo.mp4)

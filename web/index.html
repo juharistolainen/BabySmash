@@ -4,7 +4,29 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
-    <title>BabySmash</title>
+    <title>BabySmash: free keyboard-smash game for babies and toddlers</title>
+    <meta
+      name="description"
+      content="Let your baby bash the keyboard or tap the screen: every press bursts into colourful shapes and sounds. Free, no ads or sign-up, with a Baby Lock."
+    />
+    <!-- The official site. Self-hosted copies point search engines here too. -->
+    <link rel="canonical" href="https://babysmash.fun/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="BabySmash" />
+    <meta property="og:url" content="https://babysmash.fun/" />
+    <meta property="og:title" content="BabySmash: keyboard-smash play for babies and toddlers" />
+    <meta
+      property="og:description"
+      content="Every key press or tap bursts into colourful shapes and sounds. Free, no ads or sign-up, with a Baby Lock to keep little hands in the game."
+    />
+    <meta property="og:image" content="https://babysmash.fun/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The BabySmash screen with colourful letter shapes scattered across it"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="__ASSETS__/favicon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -15,12 +37,73 @@
     <link rel="stylesheet" href="__ASSETS__/app.css" />
     <link rel="stylesheet" href="__ASSETS__/style.css" />
     <script type="module" src="__ASSETS__/app.js"></script>
+    <!-- A data block for search engines, not a script: the CSP has nothing to run here. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://babysmash.fun/#website",
+            "name": "BabySmash",
+            "url": "https://babysmash.fun/",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "Person",
+            "@id": "https://babysmash.fun/#author",
+            "name": "Juha Ristolainen",
+            "url": "https://github.com/juharistolainen"
+          },
+          {
+            "@type": ["VideoGame", "WebApplication"],
+            "@id": "https://babysmash.fun/#app",
+            "name": "BabySmash",
+            "url": "https://babysmash.fun/",
+            "isPartOf": { "@id": "https://babysmash.fun/#website" },
+            "author": { "@id": "https://babysmash.fun/#author" },
+            "copyrightHolder": { "@type": "Organization", "name": "Ristolainen OÜ" },
+            "image": "https://babysmash.fun/og.png",
+            "screenshot": "https://babysmash.fun/og.png",
+            "description": "A free game for babies and toddlers: every key press, click or tap bursts into colourful shapes, letters and emoji with playful sounds. Baby Lock goes fullscreen and captures the keyboard so little hands stay in the game.",
+            "applicationCategory": "GameApplication",
+            "genre": ["Baby game", "Toddler game"],
+            "playMode": "https://schema.org/SinglePlayer",
+            "isFamilyFriendly": true,
+            "operatingSystem": "Any modern web browser. Desktop app for macOS, Windows and Linux.",
+            "gamePlatform": ["Web browser", "macOS", "Windows", "Linux"],
+            "browserRequirements": "Requires JavaScript",
+            "softwareVersion": "__VERSION__",
+            "inLanguage": "en",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "audience": { "@type": "Audience", "audienceType": "Parents of babies and toddlers" },
+            "featureList": [
+              "Every key press, click or tap makes a shape, letter or emoji with a sound",
+              "Baby Lock: fullscreen with the keyboard captured, unlocked by holding Esc for 2 seconds",
+              "Six themes: Classic, Animals, Ocean, Space, Yummy and Vroom",
+              "Light and dark appearance, volume control and optional background ambience",
+              "Installable, and works offline once installed",
+              "No ads and nothing to sign up for",
+              "Free and open source"
+            ],
+            "downloadUrl": "https://github.com/juharistolainen/BabySmash/releases/latest",
+            "license": "https://opensource.org/license/mit",
+            "sameAs": ["https://github.com/juharistolainen/BabySmash"]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div class="stage" id="stage">
       <header class="brand" id="brand">
         <h1>BabySmash</h1>
         <p id="status">Press any key — or poke the screen!</p>
+        <p class="lede">
+          A free game for babies and toddlers. Every key press or tap bursts into colourful shapes
+          and sounds, and Baby Lock keeps little hands in the game.
+        </p>
       </header>
 
       <div class="playfield" id="playfield" aria-label="Smash playfield"></div>
@@ -187,38 +270,60 @@
           </div>
         </div>
 
-        <section>
-          <h3>Build</h3>
-          <dl>
-            <dt>Build</dt>
-            <dd>__BUILD__</dd>
-            <dt>Target</dt>
-            <dd>Web browser</dd>
-          </dl>
-        </section>
-        <section>
-          <h3>Technology</h3>
-          <dl>
-            <dt>App</dt>
-            <dd>HTML, CSS and JavaScript</dd>
-            <dt>TypeScript</dt>
-            <dd>__TYPESCRIPT__</dd>
-          </dl>
-        </section>
-        <section>
-          <h3>Running on</h3>
-          <dl>
-            <dt>System</dt>
-            <dd id="about-system">unknown</dd>
-            <dt>Browser</dt>
-            <dd id="about-browser">unknown</dd>
-          </dl>
-        </section>
+        <!-- Not a <section>: "Copy details" copies every section, and this is not a detail. -->
+        <div class="what">
+          <h3>What is BabySmash?</h3>
+          <p class="blurb">
+            BabySmash is a free, open-source game for babies and toddlers who love to bash the
+            keyboard. Every key press, click or tap bursts into colourful shapes, letters and emoji
+            with a playful sound. Pick a theme: Classic, Animals, Ocean, Space, Yummy or Vroom.
+          </p>
+          <p class="blurb">
+            There are no ads and nothing to sign up for. It runs in any modern browser on a
+            computer, tablet or phone, and works offline once installed. Baby Lock goes fullscreen
+            and captures every key the browser lets a page catch; hold Esc for 2 seconds to unlock.
+          </p>
+        </div>
+        <div class="details">
+          <section>
+            <h3>Build</h3>
+            <dl>
+              <dt>Build</dt>
+              <dd>__BUILD__</dd>
+              <dt>Target</dt>
+              <dd>Web browser</dd>
+            </dl>
+          </section>
+          <section>
+            <h3>Technology</h3>
+            <dl>
+              <dt>App</dt>
+              <dd>HTML, CSS and JavaScript</dd>
+              <dt>TypeScript</dt>
+              <dd>__TYPESCRIPT__</dd>
+            </dl>
+          </section>
+          <section>
+            <h3>Running on</h3>
+            <dl>
+              <dt>System</dt>
+              <dd id="about-system">unknown</dd>
+              <dt>Browser</dt>
+              <dd id="about-browser">unknown</dd>
+            </dl>
+          </section>
+        </div>
 
         <p class="note">
           A browser can't block every shortcut. For the strongest Baby Lock, use the
           <a href="https://github.com/juharistolainen/BabySmash" target="_blank" rel="noopener noreferrer"
             >BabySmash desktop app</a
+          >, a free
+          <a
+            href="https://github.com/juharistolainen/BabySmash/releases/latest"
+            target="_blank"
+            rel="noopener noreferrer"
+            >download for macOS, Windows and Linux</a
           >.
         </p>
 
